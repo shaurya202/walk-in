@@ -569,19 +569,17 @@ export function buildPulseInsights(campaign) {
   };
 }
 
-// Self-contained QR payload (works with zero backend on GitHub Pages!)
+// Self-contained compact QR payload (works with zero backend on GitHub Pages!)
 export function encodeSheetPayload(campaign, shop) {
   const b = campaign.brief;
   const payload = {
-    b: b.name,
-    s: b.summary,
+    b: b.name.slice(0, 40),
+    s: b.summary.slice(0, 90),
     u: b.url || '',
-    o: b.offerHint,
+    o: b.offerHint.slice(0, 65),
     c: b.contact || '',
-    f: b.founderName || '',
-    n: shop.name,
-    t: shop.fitType,
-    r: shop.reason
+    n: shop.name.slice(0, 40),
+    t: shop.fitType === 'stock' ? 's' : 'r'
   };
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = '';
@@ -594,7 +592,8 @@ export function decodeSheetPayload(b64) {
     const pad = b64.replace(/-/g, '+').replace(/_/g, '/');
     const bin = atob(pad + '='.repeat((4 - (pad.length % 4)) % 4));
     const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+    const d = JSON.parse(new TextDecoder().decode(bytes));
+    return { ...d, t: d.t === 's' || d.t === 'stock' ? 'stock' : 'refer' };
   } catch {
     return null;
   }
@@ -606,7 +605,7 @@ export function buildSheetUrl(campaign, shop) {
 }
 
 export function makeQrSvgDataUrl(text) {
-  const qr = window.qrcode(0, 'M');
+  const qr = window.qrcode(0, 'L');
   qr.addData(text);
   qr.make();
   const svg = qr.createSvgTag({ cellSize: 4, margin: 2 });

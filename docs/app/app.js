@@ -219,10 +219,10 @@ function renderSheetLanding(payload) {
       <h1 class="sheet-brand">${esc(payload.b)}</h1>
       <p class="sheet-for">Prepared for ${esc(payload.n)}</p>
       <p class="sheet-summary">${esc(payload.s)}</p>
-      <div class="sheet-block">
+      ${payload.r ? `<div class="sheet-block">
         <p class="sheet-block-title">Why we stopped by</p>
         <div>${esc(payload.r)}</div>
-      </div>
+      </div>` : ''}
       <div class="sheet-block">
         <p class="sheet-block-title">Easy first step</p>
         <div>${esc(payload.o)}</div>
