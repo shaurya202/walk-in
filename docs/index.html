@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>walk-in — Get your first in-person customers</title>
+  <meta name="description" content="Paste your website. Walk-in finds real nearby shops to stock or refer you, plans a walking route, builds one-page QR leave-behinds with 15-second openers, and turns voice notes into pitch tweaks." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="wordmark">walk-in</a>
+      <nav class="header-nav" aria-label="Page navigation">
+        <a href="#walkthrough">How it works</a>
+        <a href="#run">Run locally</a>
+        <a href="https://github.com/shaurya202/walk-in" class="btn btn-secondary btn-sm">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Your first customers are down the block.</h1>
+          <p class="hero-lead">
+            Paste your website. Walk-in reads what you sell, finds real nearby shops to stock or refer you, maps a pedestrian route, builds one-page QR leave-behinds with 15-second openers, and tells you who scanned and what to fix in your pitch.
+          </p>
+          <div class="hero-actions">
+            <a href="#run" class="btn btn-primary">Run in 60 seconds</a>
+            <a href="#walkthrough" class="btn btn-secondary">See the 4 screens</a>
+          </div>
+          <p class="hero-note">Works with no LLM or API keys. Zero paid services required.</p>
+        </div>
+
+        <div class="hero-device">
+          <div class="phone-frame">
+            <img src="assets/route.png" alt="walk-in route screen showing a real walking path across 7 SoHo shops with an expanded 15-second opener" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="facts">
+      <div class="container facts-grid">
+        <div class="fact">
+          <h2>Zero LLM required</h2>
+          <p>Deterministic HTML and JSON-LD extraction, keyword category matching, regex voice-note triage, and rule-based pitch suggestions run completely locally.</p>
+        </div>
+        <div class="fact">
+          <h2>Real neighborhood maps</h2>
+          <p>Uses OpenStreetMap Overpass for live independent shops (skipping big chains), Nominatim geocoding, and FOSSGIS pedestrian walking routes.</p>
+        </div>
+        <div class="fact">
+          <h2>Tracked paper sheets</h2>
+          <p>Every shop gets its own Letter-sized leave-behind and unique <code>/s/:token</code> QR code that logs real scans and website clicks with UTM tags.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="walkthrough" class="walkthrough">
+      <div class="container">
+        <div class="section-head">
+          <h2>From website URL to second visit</h2>
+          <p>Built for one thumb on a sidewalk, with paper sheets in the other hand.</p>
+        </div>
+
+        <div class="walkthrough-grid">
+          <div class="step-list" role="tablist" aria-label="App screens">
+            <button type="button" class="step-tab is-active" role="tab" aria-selected="true" data-screen="route">
+              <span class="step-title">Find nearby shops & route</span>
+              <span class="step-desc">Pulls real independent shops near you, tags each as Stock or Refer with a reason why, orders stops with 2-opt routing, and links straight to Google Maps walking directions.</span>
+            </button>
+            <button type="button" class="step-tab" role="tab" aria-selected="false" data-screen="sheets">
+              <span class="step-title">Print one-page QR leave-behinds</span>
+              <span class="step-desc">Generates a crisp editorial handout tailored to each shop with your first-step offer, founder contact, and a unique QR code that records every scan.</span>
+            </button>
+            <button type="button" class="step-tab" role="tab" aria-selected="false" data-screen="log">
+              <span class="step-title">Log visits by voice note</span>
+              <span class="step-desc">Tap once after stepping out of a shop to record audio and live browser speech-to-text, with quick outcome chips and inline replay.</span>
+            </button>
+            <button type="button" class="step-tab" role="tab" aria-selected="false" data-screen="pulse">
+              <span class="step-title">See scans, revisits & pitch tweaks</span>
+              <span class="step-desc">Ranks high-intent shops to revisit, shows who scanned and clicked your site, flags repeated objections, and drafts a tighter 15-second opener you can apply in one tap.</span>
+            </button>
+          </div>
+
+          <div class="walkthrough-device">
+            <div class="phone-frame phone-frame-lg">
+              <img id="screen-img" src="assets/route.png" alt="walk-in route screen" />
+            </div>
+            <p id="screen-caption" class="screen-caption">Route tab with live SoHo pedestrian path, numbered pins, and inline 15-second opener.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="run" class="run-section">
+      <div class="container run-grid">
+        <div>
+          <h2>Run your own walk-in server</h2>
+          <p class="run-lead">
+            GitHub Pages hosts this static landing page. Because walk-in fetches websites server-side, stores voice notes, and tracks real QR scans at <code>/s/:token</code>, run the tiny Node server (4 packages, no database setup) when you head out.
+          </p>
+          <p class="run-note">
+            Want printed QR codes to work on cellular? Run a free Cloudflare Quick Tunnel next to it and walk-in automatically switches every QR code to the public HTTPS URL.
+          </p>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>Quick start (Node 18+)</span>
+            <button id="copy-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
+          </div>
+          <pre><code id="start-code">git clone https://github.com/shaurya202/walk-in.git
+cd walk-in
+npm install
+npm start
+
+# Optional: expose publicly for real phone QR scans
+cloudflared tunnel --url http://localhost:3000</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>walk-in</strong> — field tool for founders getting their first in-person customers</span>
+      <a href="https://github.com/shaurya202/walk-in">Source on GitHub</a>
+    </div>
+  </footer>
+
+  <script>
+    const SCREENS = {
+      route: {
+        src: 'assets/route.png',
+        alt: 'walk-in route screen showing a real walking path across 7 SoHo shops with an expanded 15-second opener',
+        caption: 'Route tab with live SoHo pedestrian path, numbered pins, and inline 15-second opener.'
+      },
+      sheets: {
+        src: 'assets/sheets.png',
+        alt: 'walk-in leave-behind sheet preview for Sunrise Mart with Newsreader heading and unique QR code',
+        caption: 'Sheets tab showing a print-ready one-page leave-behind with its own tracked QR code.'
+      },
+      log: {
+        src: 'assets/log.png',
+        alt: 'walk-in voice note logger with record button, transcript box, and outcome chips',
+        caption: 'Log tab for recording a 10-second voice note, live transcript, and visit outcome.'
+      },
+      pulse: {
+        src: 'assets/pulse.png',
+        alt: 'walk-in Pulse debrief showing which shops scanned, who to revisit, and pitch guidance',
+        caption: 'Pulse tab showing scan activity, ranked revisit queue, and what to change in the pitch.'
+      }
+    };
+
+    const imgEl = document.getElementById('screen-img');
+    const capEl = document.getElementById('screen-caption');
+    document.querySelectorAll('.step-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = SCREENS[btn.dataset.screen];
+        if (!item) return;
+        document.querySelectorAll('.step-tab').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        imgEl.src = item.src;
+        imgEl.alt = item.alt;
+        capEl.textContent = item.caption;
+      });
+    });
+
+    document.getElementById('copy-cmd-btn').addEventListener('click', async (e) => {
+      const txt = document.getElementById('start-code').textContent;
+      await navigator.clipboard?.writeText(txt);
+      e.target.textContent = 'Copied';
+      setTimeout(() => { e.target.textContent = 'Copy'; }, 1800);
+    });
+  </script>
+</body>
+</html>

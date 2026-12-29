@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F5F7F6" />
+  <title>walk-in — First in-person customers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="brand-btn" class="wordmark" type="button" title="Home / Saved plans">walk-in</button>
+        <span id="topbar-context" class="topbar-context" hidden></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="edit-brief-btn" class="icon-text-btn" type="button" hidden>Edit brief</button>
+        <button id="new-plan-btn" class="icon-text-btn" type="button" hidden>New</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content"></main>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Primary navigation" hidden>
+      <button type="button" class="nav-tab is-active" data-tab="route">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3zM9 3v15M15 6v15"/></svg>
+        <span>Route</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="sheets">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+        <span>Sheets</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="log">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+        <span>Log</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="pulse">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Pulse</span>
+        <span id="pulse-dot" class="nav-badge" hidden></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal / Drawer for editing founder brief & contact -->
+  <div id="modal-root" class="modal-backdrop" hidden></div>
+
+  <!-- Print-only root for single-page leave-behinds -->
+  <div id="print-root" class="print-root" aria-hidden="true"></div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
