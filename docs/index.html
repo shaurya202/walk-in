@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>walk-in — Get your first in-person customers</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <meta name="description" content="Paste your website. Walk-in finds real nearby shops to stock or refer you, plans a walking route, builds one-page QR leave-behinds with 15-second openers, and turns voice notes into pitch tweaks." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,8 +17,7 @@
       <a href="#" class="wordmark">walk-in</a>
       <nav class="header-nav" aria-label="Page navigation">
         <a href="#walkthrough">How it works</a>
-        <a href="#run">Run locally</a>
-        <a href="https://github.com/shaurya202/walk-in" class="btn btn-secondary btn-sm">GitHub</a>
+        <a href="app/" class="btn btn-primary btn-sm">Open app</a>
       </nav>
     </div>
   </header>
@@ -31,10 +31,10 @@
             Paste your website. Walk-in reads what you sell, finds real nearby shops to stock or refer you, maps a pedestrian route, builds one-page QR leave-behinds with 15-second openers, and tells you who scanned and what to fix in your pitch.
           </p>
           <div class="hero-actions">
-            <a href="#run" class="btn btn-primary">Run in 60 seconds</a>
+            <a href="app/" class="btn btn-primary">Open walk-in</a>
             <a href="#walkthrough" class="btn btn-secondary">See the 4 screens</a>
           </div>
-          <p class="hero-note">Works with no LLM or API keys. Zero paid services required.</p>
+          <p class="hero-note">Runs right in your browser. No backend, no account, no LLM key.</p>
         </div>
 
         <div class="hero-device">
@@ -102,27 +102,24 @@
     <section id="run" class="run-section">
       <div class="container run-grid">
         <div>
-          <h2>Run your own walk-in server</h2>
+          <h2>No backend required</h2>
           <p class="run-lead">
-            GitHub Pages hosts this static landing page. Because walk-in fetches websites server-side, stores voice notes, and tracks real QR scans at <code>/s/:token</code>, run the tiny Node server (4 packages, no database setup) when you head out.
+            The entire app runs straight from GitHub Pages in your browser at <a href="app/"><code>/walk-in/app/</code></a>: website reading, OpenStreetMap shops, pedestrian routes, SVG QR codes, voice-note audio (IndexedDB), and pitch debriefs all run client-side.
           </p>
           <p class="run-note">
-            Want printed QR codes to work on cellular? Run a free Cloudflare Quick Tunnel next to it and walk-in automatically switches every QR code to the public HTTPS URL.
+            Each QR code opens a hosted shop-specific page via URL hash with UTM tags for your own site analytics. If you ever want server-side cross-device scan logging, the optional 4-package Node server is included in the repo.
           </p>
         </div>
 
         <div class="code-card">
           <div class="code-head">
-            <span>Quick start (Node 18+)</span>
+            <span>Optional local server (Node 18+)</span>
             <button id="copy-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
           </div>
           <pre><code id="start-code">git clone https://github.com/shaurya202/walk-in.git
 cd walk-in
 npm install
-npm start
-
-# Optional: expose publicly for real phone QR scans
-cloudflared tunnel --url http://localhost:3000</code></pre>
+npm start</code></pre>
         </div>
       </div>
     </section>

@@ -2,33 +2,30 @@
 
 Phone-first web app that helps a new founder get their first in-person customers.
 
-Paste your website and it reads what you sell, finds real nearby independent shops to stock or refer you (with the reason for each), maps a pedestrian walking route, generates printable one-page leave-behinds with unique tracked QR codes and ~15-second openers, logs visits by voice note, and shows which shops scanned, who to revisit, and what to change in your pitch.
+- **Landing page**: https://shaurya202.github.io/walk-in/
+- **Zero-backend browser app**: https://shaurya202.github.io/walk-in/app/
 
-## Does it work without an LLM?
+## Zero-backend & zero-LLM
 
-Yes — completely zero-LLM and zero API keys required. Website reading uses HTML/JSON-LD parsing (`cheerio`), shop discovery uses OpenStreetMap (Nominatim + Overpass) and FOSSGIS pedestrian routing, voice notes use browser `MediaRecorder` + `SpeechRecognition`, and pitch/objection debriefs use deterministic rules.
+The GitHub Pages app runs completely in the browser with no backend, no database, and no LLM API keys:
 
-## Quick start
+- Website reading: CORS-open `r.jina.ai` reader + deterministic parsing (editable inline)
+- Nearby shops: OpenStreetMap Overpass (`GET`, mirror fallback) + Nominatim geocoding
+- Walking routes: Nearest-neighbor + 2-opt ordering + FOSSGIS pedestrian foot router on Leaflet
+- QR leave-behinds: Offline SVG QR generation (`qrcode-generator`) opening self-contained `#sheet=...` pages with UTM links for your site analytics
+- Voice notes & debrief: `MediaRecorder` audio stored in IndexedDB + `SpeechRecognition` live transcript + rule-based revisit ranking and pitch suggestions
+
+## Optional local Node server
+
+If you want server-side website fetching and cross-device QR scan logging (`/s/:token`):
 
 ```bash
 npm install
 npm start
 ```
 
-Open `http://localhost:3000` (or the LAN URL printed at startup for phones on the same Wi-Fi).
-
-To expose it publicly over HTTPS for cellular QR scans:
-
-```bash
-cloudflared tunnel --url http://localhost:3000
-```
-
-## Tests
+Tests:
 
 ```bash
 npm test
 ```
-
-## Landing page
-
-The static landing page lives in `docs/` and is published via GitHub Pages.
