@@ -15,6 +15,7 @@ const state = {
   expandedOpenerShopId: null,
   editingOpenerShopId: null,
   showExtras: false,
+  routeFilter: 'all', // 'all' | 'todo' | 'scanned'
   map: null,
   recording: false,
   recordSeconds: 0,
@@ -47,7 +48,7 @@ const EXAMPLE_SITES = [
     categoryLabel: 'Specialty drink & food',
     targetCustomer: 'Busy morning commuters and cafe regulars',
     priceHint: '$4.50 retail',
-    offerHint: 'First 12-pack on consignment — pay only for cans that sell.',
+    offerHint: 'First 12-pack on consignment. Pay only for cans that sell.',
     mode: 'both'
   },
   {
@@ -136,6 +137,32 @@ async function api(url, opts = {}) {
   return data;
 }
 
+function csvCell(val) {
+  const s = String(val ?? '');
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportCampaignCsv(c) {
+  const rows = [['Stop', 'Shop', 'Type', 'Fit', 'Address', 'Distance_mi', 'Scans', 'Visits', 'Latest_Outcome', 'Transcript', 'Follow_Up']];
+  getOrderedStops().forEach((s, i) => {
+    const last = s.visits?.length ? s.visits[s.visits.length - 1] : null;
+    rows.push([
+      i + 1, s.name, s.typeLabel, s.fitType, s.address || '',
+      ((Number(s.distanceMeters) || 0) / 1609.344).toFixed(2),
+      s.scans?.length || 0, s.visits?.length || 0,
+      last ? (OUTCOME_LABELS[last.outcome] || last.outcome) : '',
+      last?.transcript || '', last?.followUp || ''
+    ]);
+  });
+  const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `walk-in-${c.brief.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'plan'}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast('Exported CSV');
+}
+
 function getOrderedStops() {
   if (!state.campaign) return [];
   const ids = state.campaign.route?.orderedIds || [];
@@ -170,7 +197,10 @@ function updateChrome() {
   if (inApp) {
     topbarContextEl.textContent = state.campaign.brief.name;
     document.querySelectorAll('.nav-tab').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.tab === state.tab);
+      const active = btn.dataset.tab === state.tab;
+      btn.classList.toggle('is-active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
     const pulse = state.campaign.pulse;
     const hasAction = pulse && (pulse.scannedShops.length > 0 || pulse.revisitList.length > 0);
@@ -211,6 +241,7 @@ async function openCampaign(id, nextTab = 'route') {
 function render() {
   destroyMap();
   updateChrome();
+  mainEl.className = `main-content is-${state.view === 'setup' ? 'setup' : state.tab}`;
   if (state.view === 'setup') {
     renderSetup();
   } else if (state.tab === 'route') {
@@ -229,17 +260,20 @@ function renderSetup() {
   const b = state.draftBrief;
   const savedHtml = state.savedCampaigns.length
     ? `
-      <div class="panel">
-        <p class="panel-title">Recent walk-in plans</p>
+      <div class="saved-section">
+        <p class="section-kicker">Recent walk-in plans</p>
         <div class="saved-list">
           ${state.savedCampaigns.map((c) => `
-            <button type="button" class="saved-item" data-open-campaign="${esc(c.id)}">
-              <div>
-                <div class="saved-name">${esc(c.name)}</div>
-                <div class="saved-meta">${esc(c.locationLabel)}</div>
-              </div>
-              <div class="saved-meta" style="text-align:right;white-space:nowrap;">${c.stopCount} stops<br/>${c.totalScans} scans</div>
-            </button>
+            <div class="saved-item-wrap">
+              <button type="button" class="saved-item" data-open-campaign="${esc(c.id)}">
+                <div>
+                  <div class="saved-name">${esc(c.name)}</div>
+                  <div class="saved-meta">${esc(c.locationLabel)}</div>
+                </div>
+                <div class="saved-meta" style="text-align:right;white-space:nowrap;">${c.stopCount} stops<br/>${c.totalScans} scans</div>
+              </button>
+              <button type="button" class="saved-del" data-del-campaign="${esc(c.id)}" aria-label="Delete ${esc(c.name)}" title="Delete plan">×</button>
+            </div>
           `).join('')}
         </div>
       </div>
@@ -247,12 +281,12 @@ function renderSetup() {
     : '';
 
   mainEl.innerHTML = `
-    <h1 class="hero-title">Get your first in-person customers</h1>
-    <p class="hero-sub">Paste your website. Walk-in finds real nearby shops to stock or refer you, maps the route, builds QR leave-behinds, and turns voice notes into pitch tweaks.</p>
+    <h1 class="hero-title">Get your first<br/>in-person customers</h1>
+    <p class="hero-sub">Paste your website. Walk-in finds real nearby shops to stock or refer you, maps the loop, prints QR sheets, and turns voice notes into pitch tweaks.</p>
 
-    <div class="panel">
-      <div class="field-group">
-        <label class="field-label" for="site-url">Your website</label>
+    <div class="setup-form">
+      <div class="setup-section">
+        <label class="field-label" for="site-url"><span class="step-idx">01</span> Your website</label>
         <div class="row">
           <input id="site-url" class="input" type="url" inputmode="url" placeholder="yourbrand.com" value="${esc(state.draftUrl)}" />
           <button id="analyze-btn" class="btn btn-secondary" type="button" ${state.busyLabel ? 'disabled' : ''}>
@@ -267,33 +301,35 @@ function renderSetup() {
       </div>
 
       ${b ? `
-        <div class="field-group" style="padding-top:12px;border-top:1px solid var(--line);">
-          <label class="field-label" for="brief-name">Business name</label>
-          <input id="brief-name" class="input" value="${esc(b.name)}" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="brief-summary">What you sell</label>
-          <textarea id="brief-summary" class="textarea" rows="2">${esc(b.summary)}</textarea>
-          ${b.weakScrape ? `<p class="hint">This site had limited text — tweak that line so shop reasons stay sharp.</p>` : ''}
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="brief-offer">First-step offer on your leave-behind</label>
-          <input id="brief-offer" class="input" value="${esc(b.offerHint)}" />
-        </div>
-        <div class="field-group">
-          <span class="field-label">Looking for shops to</span>
-          <div class="row-wrap">
-            ${['both', 'stock', 'refer'].map((m) => `
-              <button type="button" class="chip ${b.mode === m ? 'is-selected' : ''}" data-mode="${m}">
-                ${m === 'both' ? 'Stock or refer' : m === 'stock' ? 'Stock it' : 'Refer customers'}
-              </button>
-            `).join('')}
+        <div class="setup-section">
+          <div class="field-group">
+            <label class="field-label" for="brief-name">Business name</label>
+            <input id="brief-name" class="input" value="${esc(b.name)}" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="brief-summary">What you sell</label>
+            <textarea id="brief-summary" class="textarea" rows="2">${esc(b.summary)}</textarea>
+            ${b.weakScrape ? `<p class="hint">This site had limited text. Tweak that line so shop reasons stay sharp.</p>` : ''}
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="brief-offer">First-step offer on your leave-behind</label>
+            <input id="brief-offer" class="input" value="${esc(b.offerHint)}" />
+          </div>
+          <div class="field-group">
+            <span class="field-label">Looking for shops to</span>
+            <div class="row-wrap">
+              ${['both', 'stock', 'refer'].map((m) => `
+                <button type="button" class="chip ${b.mode === m ? 'is-selected' : ''}" data-mode="${m}">
+                  ${m === 'both' ? 'Stock or refer' : m === 'stock' ? 'Stock it' : 'Refer customers'}
+                </button>
+              `).join('')}
+            </div>
           </div>
         </div>
       ` : ''}
 
-      <div class="field-group" style="padding-top:12px;border-top:1px solid var(--line);">
-        <label class="field-label" for="location-input">Where are you walking?</label>
+      <div class="setup-section">
+        <label class="field-label" for="location-input"><span class="step-idx">${b ? '03' : '02'}</span> Where are you walking?</label>
         <div class="row">
           <input id="location-input" class="input" placeholder="Neighborhood, address, or ZIP" value="${esc(state.draftLocation)}" />
           <button id="gps-btn" class="btn btn-secondary" type="button" ${state.busyLabel ? 'disabled' : ''}>GPS</button>
@@ -305,8 +341,8 @@ function renderSetup() {
         </div>
       </div>
 
-      <button id="build-route-btn" class="btn btn-primary btn-block" type="button" ${state.busyLabel ? 'disabled' : ''}>
-        ${state.busyLabel === 'build' ? 'Finding real shops & route…' : 'Find nearby shops'}
+      <button id="build-route-btn" class="btn btn-signal btn-block" type="button" ${state.busyLabel ? 'disabled' : ''}>
+        ${state.busyLabel === 'build' ? 'Finding real shops & route…' : 'Find nearby shops →'}
       </button>
 
       ${state.setupError ? `<div class="error-box">${esc(state.setupError)}</div>` : ''}
@@ -454,7 +490,7 @@ function renderSetup() {
     }
     if (!state.draftOrigin && !state.draftLocation.trim()) {
       state.busyLabel = '';
-      state.setupError = 'Enter a neighborhood, address, or ZIP — or tap GPS.';
+      state.setupError = 'Enter a neighborhood, address, or ZIP, or tap GPS.';
       render();
       return;
     }
@@ -491,6 +527,22 @@ function renderSetup() {
   document.querySelectorAll('[data-open-campaign]').forEach((btn) => {
     btn.addEventListener('click', () => openCampaign(btn.dataset.openCampaign));
   });
+
+  document.querySelectorAll('[data-del-campaign]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.delCampaign;
+      try {
+        await api(`/api/campaigns/${id}`, { method: 'DELETE' });
+        if (state.campaign?.id === id) state.campaign = null;
+        if (localStorage.getItem('walkin_last_campaign') === id) localStorage.removeItem('walkin_last_campaign');
+        await loadSavedList();
+        showToast('Plan deleted');
+        render();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
 }
 
 // ---------- ROUTE TAB ----------
@@ -498,118 +550,134 @@ function renderRoute() {
   const c = state.campaign;
   const stops = getOrderedStops();
   const extras = getExtraShops();
+  const nextShopId = stops.find((s) => !(s.visits?.length))?.id || null;
+  const doneCount = stops.filter((s) => s.visits?.length > 0).length;
+  const scannedCount = stops.filter((s) => s.scans?.length > 0).length;
+  const progressPct = stops.length ? Math.round((doneCount / stops.length) * 100) : 0;
+  const filteredStops = stops
+    .map((shop, idx) => ({ shop, idx }))
+    .filter(({ shop }) => state.routeFilter === 'todo' ? !(shop.visits?.length) : state.routeFilter === 'scanned' ? (shop.scans?.length > 0) : true);
 
   mainEl.innerHTML = `
-    <div id="route-map" class="map-frame" aria-label="Walking route map"></div>
+    <div class="route-layout">
+      <div class="route-map-col">
+        <div id="route-map" class="map-frame" aria-label="Walking route map"></div>
 
-    <div class="route-summary">
-      <div class="route-metrics">
-        <div>
-          <div class="metric-val">${stops.length}</div>
-          <div class="metric-lbl">stops</div>
+        <div class="route-summary">
+          <div class="route-metrics">
+            <div class="metric-pair"><span class="metric-val">${stops.length}</span><span class="metric-lbl">stops</span></div>
+            <div class="metric-pair"><span class="metric-val">${fmtMiles(c.route?.totalMeters)}</span><span class="metric-lbl">walk${c.route?.source === 'estimate' ? '*' : ''}</span></div>
+            <div class="metric-pair"><span class="metric-val">${c.route?.estMinutes || 0}m</span><span class="metric-lbl">est</span></div>
+          </div>
+          <div class="row">
+            ${c.mapsUrl ? `<a class="btn btn-secondary btn-sm" href="${esc(c.mapsUrl)}" target="_blank" rel="noopener">Maps ↗</a>` : ''}
+            <button id="print-all-top" class="btn btn-primary btn-sm" type="button">Print all</button>
+          </div>
         </div>
-        <div>
-          <div class="metric-val">${fmtMiles(c.route?.totalMeters)}</div>
-          <div class="metric-lbl">walk${c.route?.source === 'estimate' ? ' est.' : ''}</div>
-        </div>
-        <div>
-          <div class="metric-val">${c.route?.estMinutes || 0}m</div>
-          <div class="metric-lbl">total</div>
-        </div>
+        <div class="route-progress" role="progressbar" aria-valuenow="${doneCount}" aria-valuemin="0" aria-valuemax="${stops.length}" aria-label="Walk progress"><div class="route-progress-fill" style="width:${progressPct}%"></div></div>
       </div>
-      <div class="row">
-        ${c.mapsUrl ? `<a class="btn btn-secondary btn-sm" href="${esc(c.mapsUrl)}" target="_blank" rel="noopener">Maps</a>` : ''}
-        <button id="print-all-top" class="btn btn-primary btn-sm" type="button">Print all</button>
-      </div>
-    </div>
 
-    <div class="stop-list">
-      ${stops.map((shop, idx) => {
-        const lastVisit = shop.visits?.length ? shop.visits[shop.visits.length - 1] : null;
-        const scanned = shop.scans?.length || 0;
-        const isOpen = state.expandedOpenerShopId === shop.id;
-        const isEditing = state.editingOpenerShopId === shop.id;
-        const estSec = Math.max(8, Math.round((shop.openerWords || 32) / 2.6));
+      <div class="route-list-col">
+        <div class="route-filter-bar" role="group" aria-label="Filter stops">
+          <button type="button" class="filter-btn ${state.routeFilter === 'all' ? 'is-active' : ''}" data-filter="all">All (${stops.length})</button>
+          <button type="button" class="filter-btn ${state.routeFilter === 'todo' ? 'is-active' : ''}" data-filter="todo">Todo (${stops.length - doneCount})</button>
+          <button type="button" class="filter-btn ${state.routeFilter === 'scanned' ? 'is-active' : ''}" data-filter="scanned">Scanned (${scannedCount})</button>
+        </div>
+        <div class="stop-list">
+          ${filteredStops.length ? filteredStops.map(({ shop, idx }) => {
+            const lastVisit = shop.visits?.length ? shop.visits[shop.visits.length - 1] : null;
+            const scanned = shop.scans?.length || 0;
+            const isNext = shop.id === nextShopId && !scanned;
+            const isOpen = state.expandedOpenerShopId === shop.id;
+            const isEditing = state.editingOpenerShopId === shop.id;
+            const estSec = Math.max(8, Math.round((shop.openerWords || 32) / 2.6));
+            const rowCls = `${isNext ? 'is-next' : ''} ${scanned ? 'is-scanned' : ''} ${lastVisit ? 'is-visited' : ''}`;
 
-        return `
-          <article class="stop-row">
-            <div class="stop-head">
-              <div class="stop-num">${idx + 1}</div>
-              <div class="stop-body">
-                <div class="stop-name-line">
-                  <span class="stop-name">${esc(shop.name)}</span>
-                  <span class="stop-dist">${fmtMiles(shop.distanceMeters)}</span>
-                </div>
-                <div class="stop-sub">
-                  <span class="pill ${shop.fitType === 'stock' ? 'pill-stock' : 'pill-refer'}">${shop.fitType === 'stock' ? 'Stock' : 'Refer'}</span>
-                  <span class="pill">${esc(shop.typeLabel)}</span>
-                  ${scanned ? `<span class="pill pill-scan">Scanned ${scanned}x</span>` : ''}
-                  ${lastVisit ? `<span class="pill pill-revisit">${esc(OUTCOME_LABELS[lastVisit.outcome] || lastVisit.outcome)}</span>` : ''}
-                </div>
-                <p class="stop-reason">${esc(shop.reason)}</p>
-                ${shop.address ? `<p class="hint" style="margin-top:4px;">${esc(shop.address)}</p>` : ''}
-              </div>
-            </div>
-
-            ${isOpen ? `
-              <div class="opener-box">
-                ${isEditing ? `
-                  <textarea id="opener-edit-${esc(shop.id)}" class="textarea" rows="4">${esc(shop.opener)}</textarea>
-                  <div class="row" style="margin-top:8px;">
-                    <button class="btn btn-primary btn-sm" type="button" data-save-opener="${esc(shop.id)}">Save</button>
-                    <button class="btn btn-secondary btn-sm" type="button" data-cancel-opener>Cancel</button>
-                  </div>
-                ` : `
-                  <p class="opener-text">“${esc(shop.opener)}”</p>
-                  <div class="opener-meta">
-                    <span>~${estSec} sec (${shop.openerWords || 0} words)</span>
-                    <div class="row">
-                      <button class="btn btn-ghost btn-sm" type="button" data-edit-opener="${esc(shop.id)}">Edit</button>
-                      <button class="btn btn-ghost btn-sm" type="button" data-copy-opener="${esc(shop.id)}">Copy</button>
+            return `
+              <article class="stop-row ${rowCls}">
+                <div class="stop-head">
+                  <div class="stop-num">${String(idx + 1).padStart(2, '0')}</div>
+                  <div class="stop-body">
+                    <div class="stop-name-line">
+                      <span class="stop-name">${esc(shop.name)}</span>
+                      <span class="stop-dist">${fmtMiles(shop.distanceMeters)}</span>
                     </div>
+                    <div class="stop-sub">
+                      <span class="pill ${shop.fitType === 'stock' ? 'pill-stock' : 'pill-refer'}">${shop.fitType === 'stock' ? 'Stock' : 'Refer'}</span>
+                      <span class="pill">${esc(shop.typeLabel)}</span>
+                      ${isNext ? `<span class="pill pill-revisit">Next stop</span>` : ''}
+                      ${scanned ? `<span class="pill pill-scan">Scanned ${scanned}x</span>` : ''}
+                      ${lastVisit ? `<span class="pill pill-revisit">${esc(OUTCOME_LABELS[lastVisit.outcome] || lastVisit.outcome)}</span>` : ''}
+                    </div>
+                    <p class="stop-reason">${esc(shop.reason)}</p>
+                    ${shop.address ? `<p class="stop-addr">${esc(shop.address)}</p>` : ''}
                   </div>
-                `}
+                </div>
+
+                ${isOpen ? `
+                  <div class="opener-box">
+                    ${isEditing ? `
+                      <textarea id="opener-edit-${esc(shop.id)}" class="textarea" rows="4">${esc(shop.opener)}</textarea>
+                      <div class="row" style="margin-top:8px;">
+                        <button class="btn btn-primary btn-sm" type="button" data-save-opener="${esc(shop.id)}">Save</button>
+                        <button class="btn btn-secondary btn-sm" type="button" data-cancel-opener>Cancel</button>
+                      </div>
+                    ` : `
+                      <p class="opener-text">“${esc(shop.opener)}”</p>
+                      <div class="opener-meta">
+                        <span>~${estSec} sec · ${shop.openerWords || 0} words</span>
+                        <div class="row">
+                          <button class="btn btn-ghost btn-sm" type="button" data-edit-opener="${esc(shop.id)}">Edit</button>
+                          <button class="btn btn-ghost btn-sm" type="button" data-copy-opener="${esc(shop.id)}">Copy</button>
+                        </div>
+                      </div>
+                    `}
+                  </div>
+                ` : ''}
+
+                <div class="stop-actions">
+                  <button class="btn btn-secondary btn-sm" type="button" aria-expanded="${isOpen}" data-toggle-opener="${esc(shop.id)}">
+                    ${isOpen ? 'Hide opener' : '15s opener'}
+                  </button>
+                  <button class="btn btn-secondary btn-sm" type="button" data-go-sheet="${esc(shop.id)}">Sheet</button>
+                  <button class="btn btn-primary btn-sm" type="button" data-go-log="${esc(shop.id)}">Log visit</button>
+                  <button class="btn btn-ghost btn-sm" style="margin-left:auto;" type="button" data-toggle-stop="${esc(shop.id)}" title="Remove from route">Remove</button>
+                </div>
+              </article>
+            `;
+          }).join('') : `<p class="empty-state" style="padding:18px 14px;">No stops match this filter.</p>`}
+        </div>
+
+        ${extras.length ? `
+          <div class="extras-band">
+            <button id="toggle-extras-btn" type="button" aria-expanded="${state.showExtras}" class="btn btn-ghost btn-block" style="justify-content:space-between;padding:4px 0;color:var(--ink);">
+              <span>More nearby shops (${extras.length})</span>
+              <span>${state.showExtras ? 'Hide −' : 'Show +'}</span>
+            </button>
+            ${state.showExtras ? `
+              <div style="margin-top:6px;">
+                ${extras.map((s) => `
+                  <div class="extra-shop-row">
+                    <div style="min-width:0;">
+                      <div style="font-weight:700;font-size:14px;">${esc(s.name)}</div>
+                      <div class="hint" style="margin-top:2px;font-family:var(--mono);font-size:11px;">${esc(s.typeLabel)} · ${fmtMiles(s.distanceMeters)} · ${s.fitType}</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" type="button" data-toggle-stop="${esc(s.id)}">Add</button>
+                  </div>
+                `).join('')}
               </div>
             ` : ''}
-
-            <div class="stop-actions">
-              <button class="btn btn-secondary btn-sm" type="button" data-toggle-opener="${esc(shop.id)}">
-                ${isOpen ? 'Hide opener' : '15s opener'}
-              </button>
-              <button class="btn btn-secondary btn-sm" type="button" data-go-sheet="${esc(shop.id)}">Sheet</button>
-              <button class="btn btn-primary btn-sm" type="button" data-go-log="${esc(shop.id)}">Log visit</button>
-              <button class="btn btn-ghost btn-sm" style="margin-left:auto;" type="button" data-toggle-stop="${esc(shop.id)}" title="Remove from route">Remove</button>
-            </div>
-          </article>
-        `;
-      }).join('')}
-    </div>
-
-    ${extras.length ? `
-      <div class="panel" style="margin-top:14px;">
-        <button id="toggle-extras-btn" type="button" class="btn btn-ghost btn-block" style="justify-content:space-between;padding:2px 0;color:var(--ink);">
-          <span>More nearby shops (${extras.length})</span>
-          <span>${state.showExtras ? 'Hide' : 'Show'}</span>
-        </button>
-        ${state.showExtras ? `
-          <div style="margin-top:8px;">
-            ${extras.map((s) => `
-              <div class="extra-shop-row">
-                <div style="min-width:0;">
-                  <div style="font-weight:600;font-size:14px;">${esc(s.name)}</div>
-                  <div class="hint" style="margin-top:2px;">${esc(s.typeLabel)} · ${fmtMiles(s.distanceMeters)} · ${s.fitType}</div>
-                </div>
-                <button class="btn btn-secondary btn-sm" type="button" data-toggle-stop="${esc(s.id)}">Add</button>
-              </div>
-            `).join('')}
           </div>
         ` : ''}
       </div>
-    ` : ''}
+    </div>
   `;
 
-  initRouteMap(c, stops);
+  initRouteMap(c, stops, nextShopId);
 
+  document.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => { state.routeFilter = btn.dataset.filter; renderRoute(); });
+  });
   document.getElementById('print-all-top').addEventListener('click', () => printSheets(stops));
   const extrasBtn = document.getElementById('toggle-extras-btn');
   if (extrasBtn) {
@@ -714,7 +782,7 @@ function renderRoute() {
   });
 }
 
-function initRouteMap(campaign, stops) {
+function initRouteMap(campaign, stops, nextShopId = null) {
   if (typeof window.L === 'undefined') return;
   const el = document.getElementById('route-map');
   if (!el) return;
@@ -727,43 +795,57 @@ function initRouteMap(campaign, stops) {
   }).addTo(map);
 
   const bounds = [];
+  const fallbackPts = [];
   if (campaign.origin?.lat && campaign.origin?.lon) {
     const o = [campaign.origin.lat, campaign.origin.lon];
     bounds.push(o);
+    fallbackPts.push(o);
     window.L.marker(o, {
       icon: window.L.divIcon({ className: '', html: '<div class="origin-marker"></div>', iconSize: [14, 14], iconAnchor: [7, 7] })
     }).bindPopup('Start').addTo(map);
   }
 
-  const fallbackPts = [];
-  if (campaign.origin?.lat && campaign.origin?.lon) {
-    fallbackPts.push([campaign.origin.lat, campaign.origin.lon]);
-  }
-
-  stops.forEach((s, idx) => {
-    const pt = [s.lat, s.lon];
-    bounds.push(pt);
-    fallbackPts.push(pt);
-    const cls = s.scans?.length ? 'is-scanned' : (s.visits?.length ? 'is-visited' : '');
-    window.L.marker(pt, {
-      icon: window.L.divIcon({
-        className: '',
-        html: `<div class="pin-marker ${cls}">${idx + 1}</div>`,
-        iconSize: [26, 26],
-        iconAnchor: [13, 13]
-      })
-    }).bindPopup(`<strong>${esc(s.name)}</strong><br/>${esc(s.typeLabel)}`).addTo(map);
+  stops.forEach((s) => {
+    bounds.push([s.lat, s.lon]);
+    fallbackPts.push([s.lat, s.lon]);
   });
 
   if (campaign.route?.latLngs?.length) {
-    window.L.polyline(campaign.route.latLngs, { color: '#14533C', weight: 4, opacity: 0.85 }).addTo(map);
+    window.L.polyline(campaign.route.latLngs, { color: '#FFFFFF', weight: 8, opacity: 0.9 }).addTo(map);
+    window.L.polyline(campaign.route.latLngs, { color: '#111315', weight: 4, opacity: 1 }).addTo(map);
   } else if (fallbackPts.length >= 2) {
-    window.L.polyline(fallbackPts, { color: '#14533C', weight: 3, opacity: 0.65, dashArray: '6, 6' }).addTo(map);
+    window.L.polyline(fallbackPts, { color: '#FFFFFF', weight: 6, opacity: 0.9 }).addTo(map);
+    window.L.polyline(fallbackPts, { color: '#111315', weight: 3, opacity: 0.9, dashArray: '7, 6' }).addTo(map);
   }
 
   if (bounds.length) {
-    map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
+    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 16 });
   }
+
+  const placedPx = [];
+  stops.forEach((s, idx) => {
+    const isScanned = !!(s.scans?.length);
+    const isVisited = !!(s.visits?.length);
+    const isNext = s.id === nextShopId && !isScanned;
+    const size = isNext ? 32 : 28;
+    let dx = 0; let dy = 0;
+    const px = map.latLngToContainerPoint([s.lat, s.lon]);
+    for (const p of placedPx) {
+      if (Math.hypot((px.x + dx) - p.x, (px.y + dy) - p.y) < 30) { dx += 20; dy -= 14; }
+    }
+    placedPx.push({ x: px.x + dx, y: px.y + dy });
+    const cls = isScanned ? 'is-scanned' : isNext ? 'is-next' : (isVisited ? 'is-visited' : '');
+    const zOffset = isScanned ? 900 : isNext ? 800 : (isVisited ? 100 : 500 - idx);
+    window.L.marker([s.lat, s.lon], {
+      zIndexOffset: zOffset,
+      icon: window.L.divIcon({
+        className: '',
+        html: `<div class="pin-marker ${cls}">${String(idx + 1).padStart(2, '0')}</div>`,
+        iconSize: [size, size],
+        iconAnchor: [size / 2 - dx, size / 2 - dy]
+      })
+    }).bindPopup(`<strong>${esc(s.name)}</strong><br/>${esc(s.typeLabel)}`).addTo(map);
+  });
 }
 
 // ---------- SHEETS TAB ----------
@@ -806,6 +888,11 @@ function buildSheetMarkup(campaign, shop, qrBase) {
           Unique code tracked for ${esc(shop.name)}. Opens our quick sheet and website link.
         </div>
       </div>
+      <div class="print-notes">
+        <div class="print-note-line">Buyer name</div>
+        <div class="print-note-line">Best return day</div>
+        <div class="print-note-line">Date visited</div>
+      </div>
     </div>
   `;
 }
@@ -830,33 +917,36 @@ function renderSheets() {
   const trackedUrl = `${qrBase}/s/${active.qrToken}`;
 
   mainEl.innerHTML = `
-    <div class="shop-strip" role="tablist" aria-label="Choose shop leave-behind">
-      ${stops.map((s, i) => `
-        <button type="button" class="chip ${s.id === active.id ? 'is-selected' : ''}" data-pick-sheet="${esc(s.id)}">
-          ${i + 1}. ${esc(s.name)}
-        </button>
-      `).join('')}
-    </div>
+    <div class="sheets-layout">
+      <div class="sheets-sidebar">
+        <div class="shop-strip" role="tablist" aria-label="Choose shop leave-behind">
+          ${stops.map((s, i) => `
+            <button type="button" class="chip ${s.id === active.id ? 'is-selected' : ''}" data-pick-sheet="${esc(s.id)}">
+              ${String(i + 1).padStart(2, '0')} ${esc(s.name)}
+            </button>
+          `).join('')}
+        </div>
 
-    ${c.lanHint ? `
-      <div class="info-box">
-        Printing for a real phone scan? QR codes point to <strong>${esc(c.lanHint)}</strong> so any phone on your Wi-Fi can open them.
+        <div class="qr-meta-bar">
+          ${c.lanHint ? `QR → <strong>${esc(c.lanHint)}</strong> · WIFI SCAN READY` : `QR → <strong>${esc(trackedUrl)}</strong>`}
+        </div>
       </div>
-    ` : ''}
 
-    ${buildSheetMarkup(c, active, qrBase)}
+      <div class="sheet-wrap">
+        ${buildSheetMarkup(c, active, qrBase)}
 
-    <div class="panel">
-      <div class="row" style="margin-bottom:8px;">
-        <button id="print-one-btn" class="btn btn-primary" style="flex:1;" type="button">Print this sheet</button>
-        <button id="print-all-btn" class="btn btn-secondary" style="flex:1;" type="button">Print all (${stops.length})</button>
+        <div class="sheet-actions">
+          <div class="row">
+            <button id="print-one-btn" class="btn btn-signal" style="flex:1;" type="button">Print this sheet</button>
+            <button id="print-all-btn" class="btn btn-primary" style="flex:1;" type="button">Print all (${stops.length})</button>
+          </div>
+          <div class="row">
+            <button id="copy-qr-url" class="btn btn-secondary btn-sm" style="flex:1;" type="button">Copy QR link</button>
+            <a class="btn btn-secondary btn-sm" style="flex:1;" href="/s/${esc(active.qrToken)}" target="_blank" rel="noopener">Open QR page ↗</a>
+            <button id="test-scan-btn" class="btn btn-secondary btn-sm" type="button">Test scan</button>
+          </div>
+        </div>
       </div>
-      <div class="row">
-        <button id="copy-qr-url" class="btn btn-secondary btn-sm" style="flex:1;" type="button">Copy QR link</button>
-        <a class="btn btn-secondary btn-sm" style="flex:1;" href="/s/${esc(active.qrToken)}" target="_blank" rel="noopener">Open QR page</a>
-        <button id="test-scan-btn" class="btn btn-secondary btn-sm" type="button">Test scan</button>
-      </div>
-      <p class="hint" style="margin-top:8px;">Link: ${esc(trackedUrl)}</p>
     </div>
   `;
 
@@ -888,7 +978,7 @@ function renderSheets() {
 // ---------- LOG TAB (VOICE NOTE) ----------
 function startRecording() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    showToast('Microphone unavailable — type your quick note below.');
+    showToast('Microphone unavailable. Type your quick note below.');
     return;
   }
   navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
@@ -916,8 +1006,10 @@ function startRecording() {
 
     state.recordTimer = setInterval(() => {
       state.recordSeconds += 1;
+      const clk = document.getElementById('rec-clock');
+      if (clk) clk.textContent = fmtDuration(state.recordSeconds);
       const el = document.getElementById('rec-timer');
-      if (el) el.textContent = `Recording ${fmtDuration(state.recordSeconds)} — tap to stop`;
+      if (el) el.textContent = 'Recording live. Tap square to stop.';
     }, 1000);
 
     // Also try live SpeechRecognition transcript when browser supports it
@@ -950,13 +1042,13 @@ function startRecording() {
 
     renderLog();
   }).catch(() => {
-    showToast('Microphone permission denied — type your note instead.');
+    showToast('Microphone permission denied. Type your note instead.');
   });
 }
 
 function stopRecording() {
   if (state.speechRec) {
-    try { state.speechRec.stop(); } catch {}
+    try { state.speechRec.stop(); } catch { /* already stopped */ }
     state.speechRec = null;
   }
   if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
@@ -979,64 +1071,74 @@ function renderLog() {
   recentVisits.sort((a, b) => new Date(b.visit.at) - new Date(a.visit.at));
 
   mainEl.innerHTML = `
-    <div class="recorder-card">
-      <label class="field-label" for="log-shop-select" style="text-align:left;">Which shop did you visit?</label>
-      <select id="log-shop-select" class="select">
-        ${allShops.map((s) => `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (${esc(s.typeLabel)})</option>`).join('')}
-      </select>
-
-      <div>
-        <button id="mic-toggle-btn" type="button" class="mic-btn ${state.recording ? 'is-recording' : ''}" aria-label="${state.recording ? 'Stop recording' : 'Start voice note'}">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            ${state.recording
-              ? '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>'
-              : '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>'}
-          </svg>
-        </button>
-      </div>
-      <p id="rec-timer" class="record-status ${state.recording ? 'is-live' : ''}">
-        ${state.recording
-          ? `Recording ${fmtDuration(state.recordSeconds)} — tap to stop`
-          : state.recordedBlob
-            ? `Voice note ready (${fmtDuration(state.recordSeconds)}). Save below or re-record.`
-            : 'Tap to record a quick 10-second debrief'}
-      </p>
-      ${!SpeechSupported ? '<p class="hint" style="margin-bottom:8px;">Audio still records here. Live transcript works best in Chrome/Safari — or jot a line below.</p>' : ''}
-
-      <textarea id="log-transcript" class="textarea" rows="3" placeholder="Transcript appears here as you speak (or type: “Owner wasn’t in, barista said Tuesday morning…”)">${esc(state.logTranscript)}</textarea>
-
-      <div class="row-wrap" style="margin:11px 0 12px;justify-content:center;">
-        ${Object.entries(OUTCOME_LABELS).map(([k, lbl]) => `
-          <button type="button" class="chip ${state.logOutcome === k ? 'is-selected' : ''}" data-outcome="${k}">${esc(lbl)}</button>
-        `).join('')}
-      </div>
-
-      <button id="save-visit-btn" class="btn btn-primary btn-block" type="button" ${state.recording ? 'disabled' : ''}>
-        Save visit log
-      </button>
-
-      ${state.lastLogFeedback ? `
-        <div class="info-box" style="margin:12px 0 0;text-align:left;">
-          <strong>${esc(OUTCOME_LABELS[state.lastLogFeedback.outcome] || 'Saved')}</strong> — ${esc(state.lastLogFeedback.followUp)}
+    <div class="log-layout">
+      <div class="log-input-col">
+        <div class="log-shop-bar">
+          <label class="field-label" for="log-shop-select">Which shop did you visit?</label>
+          <select id="log-shop-select" class="select">
+            ${allShops.map((s) => `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${esc(s.name)} (${esc(s.typeLabel)})</option>`).join('')}
+          </select>
         </div>
-      ` : ''}
-    </div>
 
-    <div class="panel">
-      <p class="panel-title">Recent visits (${recentVisits.length})</p>
-      ${recentVisits.length ? recentVisits.map(({ shop, visit }) => `
-        <div class="visit-item">
-          <div class="visit-head">
-            <strong style="font-size:14px;">${esc(shop.name)}</strong>
-            <span class="pill ${visit.outcome === 'interested' ? 'pill-stock' : visit.outcome === 'revisit' || visit.outcome === 'no_decision_maker' ? 'pill-revisit' : ''}">
-              ${esc(OUTCOME_LABELS[visit.outcome] || visit.outcome)}
-            </span>
+        <div class="recorder-band ${state.recording ? 'is-recording' : ''}">
+          <div class="recorder-controls">
+            <button id="mic-toggle-btn" type="button" class="mic-btn ${state.recording ? 'is-recording' : ''}" aria-label="${state.recording ? 'Stop recording' : 'Start voice note'}">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                ${state.recording
+                  ? '<rect x="6" y="6" width="12" height="12" fill="currentColor" stroke="none"/>'
+                  : '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>'}
+              </svg>
+            </button>
+            <div id="rec-clock" class="rec-clock">${fmtDuration(state.recordSeconds)}</div>
           </div>
-          ${visit.transcript ? `<div style="font-size:14px;">${esc(visit.transcript)}</div>` : '<div class="hint">No transcript text</div>'}
-          <div class="hint" style="margin-top:4px;">${fmtTimeAgo(visit.at)}</div>
-          ${visit.audioFile ? `<audio class="visit-audio" controls preload="none" src="/api/audio/${esc(visit.audioFile)}"></audio>` : ''}
+          <p id="rec-timer" class="record-status">
+            ${state.recording
+              ? 'Recording live. Tap square to stop.'
+              : state.recordedBlob
+                ? 'Voice note ready. Save below or re-record.'
+                : 'Tap yellow mic for a 10-second debrief'}
+          </p>
         </div>
-      `).join('') : '<p class="empty-state">No visits logged yet. After your first walk-in, tap the mic for a quick 10-second recap.</p>'}
+
+        <div class="log-form-band">
+          ${!SpeechSupported ? '<p class="hint" style="margin:0 0 8px;">Audio still records here. Live transcript works best in Chrome or Safari; you can also jot a line below.</p>' : ''}
+
+          <textarea id="log-transcript" class="textarea" rows="3" placeholder="Transcript appears as you speak (or type: “Owner wasn’t in, barista said Tuesday morning…”)">${esc(state.logTranscript)}</textarea>
+
+          <div class="outcome-grid">
+            ${Object.entries(OUTCOME_LABELS).map(([k, lbl]) => `
+              <button type="button" class="chip ${state.logOutcome === k ? 'is-selected' : ''}" data-outcome="${k}">${esc(lbl)}</button>
+            `).join('')}
+          </div>
+
+          <button id="save-visit-btn" class="btn btn-primary btn-block" type="button" ${state.recording ? 'disabled' : ''}>
+            Save visit log
+          </button>
+
+          ${state.lastLogFeedback ? `
+            <div class="info-box" style="margin:12px 0 0;">
+              <strong>${esc(OUTCOME_LABELS[state.lastLogFeedback.outcome] || 'Saved')}:</strong> ${esc(state.lastLogFeedback.followUp)}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="visits-band">
+        <p class="section-kicker">Recent visits (${recentVisits.length})</p>
+        ${recentVisits.length ? recentVisits.map(({ shop, visit }) => `
+          <div class="visit-item">
+            <div class="visit-head">
+              <strong style="font-size:15px;">${esc(shop.name)}</strong>
+              <span class="pill ${visit.outcome === 'interested' ? 'pill-stock' : visit.outcome === 'revisit' || visit.outcome === 'no_decision_maker' ? 'pill-revisit' : ''}">
+                ${esc(OUTCOME_LABELS[visit.outcome] || visit.outcome)}
+              </span>
+            </div>
+            ${visit.transcript ? `<div style="font-size:14px;">${esc(visit.transcript)}</div>` : '<div class="hint">No transcript text</div>'}
+            <div class="hint" style="margin-top:4px;font-family:var(--mono);font-size:11px;">${fmtTimeAgo(visit.at)}</div>
+            ${visit.audioFile ? `<audio class="visit-audio" controls preload="none" src="/api/audio/${esc(visit.audioFile)}"></audio>` : ''}
+          </div>
+        `).join('') : '<p class="empty-state">No visits logged yet. After your first walk-in, tap the mic for a quick 10-second recap.</p>'}
+      </div>
     </div>
   `;
 
@@ -1103,73 +1205,82 @@ function renderPulse() {
   const p = c.pulse;
 
   mainEl.innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-      <strong style="font-size:16px;">Field debrief</strong>
-      <button id="refresh-pulse-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
-    </div>
-
-    <div class="stat-row">
-      <div class="stat-cell">
+    <div class="pulse-scoreband">
+      <div class="score-cell">
         <div class="stat-num">${p.stats.visitedCount}/${p.stats.routeStops}</div>
         <div class="stat-lbl">Visited</div>
       </div>
-      <div class="stat-cell">
+      <div class="score-cell ${p.stats.scannedCount ? 'is-alert' : ''}">
         <div class="stat-num">${p.stats.scannedCount}</div>
-        <div class="stat-lbl">Shops scanned</div>
+        <div class="stat-lbl">Scanned</div>
       </div>
-      <div class="stat-cell">
+      <div class="score-cell">
         <div class="stat-num">${p.revisitList.length}</div>
-        <div class="stat-lbl">To revisit</div>
+        <div class="stat-lbl">Revisit</div>
       </div>
     </div>
 
-    <div class="panel">
-      <p class="panel-title">Which shops scanned</p>
-      ${p.scannedShops.length ? p.scannedShops.map((s) => `
-        <div class="list-row">
-          <div class="list-row-head">
-            <strong style="font-size:14px;">${esc(s.name)}</strong>
-            <span class="pill pill-scan">${s.scanCount}x${s.hasTestOnly ? ' test' : ''}</span>
+    <div class="pulse-grid">
+      <div class="pulse-col-left">
+        <div class="pulse-section">
+          <div class="pulse-head-row">
+            <p class="section-kicker" style="margin:0;">Who to revisit</p>
+            <div class="row" style="gap:6px;">
+              <button id="export-csv-btn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
+              <button id="refresh-pulse-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+            </div>
           </div>
-          <div class="hint" style="margin-top:2px;">
-            ${esc(s.typeLabel)}, ${s.clickCount ? `${s.clickCount} site click${s.clickCount > 1 ? 's' : ''}` : 'viewed sheet'}, ${fmtTimeAgo(s.lastScanAt)}
-          </div>
+          ${p.revisitList.length ? p.revisitList.map((r) => `
+            <div class="list-row ${r.priority >= 95 ? 'is-hot' : 'is-warm'}">
+              <div class="list-row-head">
+                <strong style="font-size:15px;">${esc(r.name)}</strong>
+                <button type="button" class="btn btn-secondary btn-sm" data-revisit-log="${esc(r.shopId)}">Log →</button>
+              </div>
+              <div style="font-size:13px;font-weight:700;margin-top:3px;">${esc(r.why)}</div>
+              <div class="hint" style="margin-top:2px;">${esc(r.nextStep)}</div>
+            </div>
+          `).join('') : '<p class="empty-state">Once you log visits or get QR scans, high-signal follow-ups are ranked here.</p>'}
         </div>
-      `).join('') : '<p class="empty-state">No scans yet. When a shop scans its unique QR code, it shows up here right away. Use “Test scan” in Sheets to verify.</p>'}
-    </div>
 
-    <div class="panel">
-      <p class="panel-title">Who to revisit</p>
-      ${p.revisitList.length ? p.revisitList.map((r) => `
-        <div class="list-row">
-          <div class="list-row-head">
-            <strong style="font-size:14px;">${esc(r.name)}</strong>
-            <button type="button" class="btn btn-secondary btn-sm" data-revisit-log="${esc(r.shopId)}">Log</button>
-          </div>
-          <div style="font-size:13px;color:var(--signal);font-weight:500;margin-top:2px;">${esc(r.why)}</div>
-          <div class="hint" style="margin-top:2px;">${esc(r.nextStep)}</div>
+        <div class="pulse-section">
+          <p class="section-kicker">Which shops scanned</p>
+          ${p.scannedShops.length ? p.scannedShops.map((s) => `
+            <div class="list-row is-hot">
+              <div class="list-row-head">
+                <strong style="font-size:15px;">${esc(s.name)}</strong>
+                <span class="pill pill-scan">${s.scanCount}x${s.hasTestOnly ? ' test' : ''}</span>
+              </div>
+              <div class="hint" style="margin-top:2px;font-family:var(--mono);font-size:11px;">
+                ${esc(s.typeLabel)} · ${s.clickCount ? `${s.clickCount} site click${s.clickCount > 1 ? 's' : ''}` : 'viewed sheet'} · ${fmtTimeAgo(s.lastScanAt)}
+              </div>
+            </div>
+          `).join('') : '<p class="empty-state">No scans yet. When a shop scans its unique QR code, it shows up here right away. Use “Test scan” in Sheets to verify.</p>'}
         </div>
-      `).join('') : '<p class="empty-state">Once you log visits or get QR scans, high-signal follow-ups are ranked here.</p>'}
-    </div>
+      </div>
 
-    <div class="panel">
-      <p class="panel-title">What to change in the pitch</p>
-      ${p.pitchChanges.map((item) => `
-        <div class="list-row">
-          <strong style="font-size:14px;">${esc(item.title)}</strong>
-          <p class="hint" style="margin-top:3px;">${esc(item.detail)}</p>
-        </div>
-      `).join('')}
+      <div class="pulse-col-right">
+        <div class="pulse-section">
+          <p class="section-kicker">What to change in the pitch</p>
+          ${p.pitchChanges.map((item) => `
+            <div class="list-row">
+              <strong style="font-size:14px;">${esc(item.title)}</strong>
+              <p class="hint" style="margin-top:3px;">${esc(item.detail)}</p>
+            </div>
+          `).join('')}
 
-      ${p.suggestedOpener ? `
-        <div class="opener-box" style="margin-top:12px;">
-          <div class="sheet-block-title" style="margin-bottom:5px;">Suggested revised opener</div>
-          <p class="opener-text">“${esc(p.suggestedOpener)}”</p>
-          <button id="apply-opener-btn" class="btn btn-primary btn-sm" type="button">Apply to all unvisited stops</button>
+          ${p.suggestedOpener ? `
+            <div class="opener-box" style="margin-top:12px;border-left-color:var(--yellow);">
+              <div class="sheet-block-title" style="margin-bottom:5px;">Suggested revised opener</div>
+              <p class="opener-text">“${esc(p.suggestedOpener)}”</p>
+              <button id="apply-opener-btn" class="btn btn-signal btn-sm" type="button">Apply to unvisited stops</button>
+            </div>
+          ` : ''}
         </div>
-      ` : ''}
+      </div>
     </div>
   `;
+
+  document.getElementById('export-csv-btn').addEventListener('click', () => exportCampaignCsv(c));
 
   document.getElementById('refresh-pulse-btn').addEventListener('click', async () => {
     try {
@@ -1251,10 +1362,13 @@ function openEditBriefModal() {
     </div>
   `;
 
-  document.getElementById('close-modal-btn').addEventListener('click', () => { modalRoot.hidden = true; });
-  modalRoot.addEventListener('click', (e) => {
-    if (e.target === modalRoot) modalRoot.hidden = true;
-  }, { once: true });
+  const closeModal = () => { modalRoot.hidden = true; editBriefBtn.focus(); };
+  document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+  modalRoot.addEventListener('click', (e) => { if (e.target === modalRoot) closeModal(); }, { once: true });
+  document.addEventListener('keydown', function onEsc(e) {
+    if (e.key === 'Escape' && !modalRoot.hidden) { closeModal(); document.removeEventListener('keydown', onEsc); }
+  });
+  document.getElementById('m-name')?.focus();
 
   document.getElementById('save-brief-btn').addEventListener('click', async () => {
     try {
@@ -1305,7 +1419,9 @@ document.querySelectorAll('.nav-tab').forEach((btn) => {
       try {
         const { campaign } = await api(`/api/campaigns/${state.campaign.id}`);
         state.campaign = campaign;
-      } catch {}
+      } catch {
+        showToast('Could not refresh scan data. Showing last loaded state.');
+      }
     }
     render();
   });

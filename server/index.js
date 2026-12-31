@@ -402,9 +402,9 @@ app.get('/api/campaigns/:id/shops/:shopId/qr.svg', async (req, res) => {
     const target = `${base}/s/${shop.qrToken}`;
     const svg = await QRCode.toString(target, {
       type: 'svg',
-      margin: 1,
-      width: 240,
-      color: { dark: '#182026', light: '#FFFFFF' }
+      margin: 2,
+      width: 280,
+      color: { dark: '#111315', light: '#FFFFFF' }
     });
     res.type('image/svg+xml').send(svg);
   } catch {
@@ -454,15 +454,19 @@ app.get('/s/:token', (req, res) => {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${escapeHtml(b.name)} for ${escapeHtml(shop.name)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@800;900&display=swap" rel="stylesheet" />
   <style>
-    body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#F5F7F6;color:#182026;padding:24px 16px;line-height:1.5;}
-    .sheet{max-width:440px;margin:0 auto;background:#fff;border:1px solid #DFE3E6;border-radius:14px;padding:24px;}
-    .tag{display:inline-block;font-size:12px;font-weight:600;color:#14533C;background:#E6F2EC;padding:4px 10px;border-radius:99px;margin-bottom:14px;}
-    h1{margin:0 0 8px;font-size:26px;line-height:1.15;letter-spacing:-0.02em;}
-    .for{font-size:14px;color:#5B6770;margin:0 0 18px;}
-    .box{background:#F5F7F6;border-radius:10px;padding:14px;margin:16px 0;font-size:14px;}
-    .btn{display:block;text-align:center;background:#14533C;color:#fff;text-decoration:none;font-weight:600;padding:14px 16px;border-radius:10px;margin-top:18px;}
-    .contact{font-size:13px;color:#5B6770;margin:14px 0 0;text-align:center;}
+    body{margin:0;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;background:#F1F2F4;color:#111315;padding:20px 14px;line-height:1.45;}
+    .sheet{max-width:440px;margin:0 auto;background:#FFFFFF;border:2px solid #111315;box-shadow:5px 5px 0 #111315;padding:22px 20px;}
+    .tag{display:inline-block;font-family:ui-monospace,monospace;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#FFFFFF;background:${shop.fitType === 'stock' ? '#111315' : '#0052CC'};padding:3px 8px;margin-bottom:12px;}
+    h1{margin:0 0 8px;font-family:'Big Shoulders Display',Impact,sans-serif;font-size:48px;font-weight:900;line-height:.9;text-transform:uppercase;}
+    .for{display:inline-block;background:#F5C400;color:#111315;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;margin:0 0 14px;}
+    .box{border-top:1px solid #D4D8DD;padding:12px 0 2px;margin:12px 0;font-size:14px;}
+    .lbl{font-family:ui-monospace,monospace;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#525860;margin-bottom:4px;}
+    .btn{display:block;text-align:center;background:#111315;color:#FFFFFF;border:2px solid #111315;text-decoration:none;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:14px 16px;margin-top:18px;}
+    .contact{font-family:ui-monospace,monospace;font-size:12px;color:#525860;margin:12px 0 0;text-align:center;}
   </style>
 </head>
 <body>
@@ -472,11 +476,11 @@ app.get('/s/:token', (req, res) => {
     <p class="for">Prepared for ${escapeHtml(shop.name)}</p>
     <p>${escapeHtml(b.summary)}</p>
     <div class="box">
-      <strong>Why we stopped by</strong><br/>
+      <div class="lbl">Why we stopped by</div>
       ${escapeHtml(shop.reason)}
     </div>
     <div class="box">
-      <strong>Easy first step</strong><br/>
+      <div class="lbl">Easy first step</div>
       ${escapeHtml(b.offerHint)}
     </div>
     ${ctaHtml}

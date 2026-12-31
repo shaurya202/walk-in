@@ -287,8 +287,8 @@ function classifyAndScorePoi(poi, brief, origin) {
   if (tags.local === 'yes') extraBits.push('stocks local makers');
   const extra = extraBits.length ? ` (${extraBits.join(', ')})` : '';
   const reason = fitType === 'stock'
-    ? `Independent ${typeLabel}${extra} — strong shelf fit for ${brief.name}, serving shoppers who already buy ${brief.categoryLabel.toLowerCase()}.`
-    : `Neighborhood ${typeLabel}${extra} — great referral partner since ${brief.targetCustomer.toLowerCase()} already trust their counter.`;
+    ? `Independent ${typeLabel}${extra}: shelf fit for ${brief.name}, serving shoppers who already buy ${brief.categoryLabel.toLowerCase()}.`
+    : `Neighborhood ${typeLabel}${extra}: referral fit since ${brief.targetCustomer.toLowerCase()} already trust their counter.`;
 
   const addressParts = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean);
   return {
@@ -447,8 +447,8 @@ export function buildOpener(shop, brief) {
   const concise = pitch && pitch.length < 70 ? pitch.charAt(0).toLowerCase() + pitch.slice(1) : `a local ${brief.categoryLabel.toLowerCase()} line`;
   const who = brief.founderName ? `I'm ${brief.founderName} from ${brand}` : `I run ${brand} nearby`;
   return shop.fitType === 'stock'
-    ? `Hi — ${who}. We make ${concise}, and ${shop.name}'s regulars look like a great fit. Mind if I leave this one-pager for the buyer? There's a QR code for a small starter pack.`
-    : `Hi — ${who}. We built ${concise} for folks like ${shop.name}'s regulars. Could I leave this quick one-pager for the owner? The QR code opens details and a referral perk.`;
+    ? `Hi, ${who}. We make ${concise}, and ${shop.name}'s regulars look like a good fit. Mind if I leave this one-pager for the buyer? There's a QR code for a small starter pack.`
+    : `Hi, ${who}. We built ${concise} for shoppers like ${shop.name}'s regulars. Could I leave this one-pager for the owner? The QR code opens details and a referral perk.`;
 }
 
 export function countWords(text) {
@@ -479,8 +479,8 @@ export function analyzeVisitNote(transcript, explicitOutcome) {
   let followUp = 'Wait 3 days for a response, then stop by once to check in.';
   if (outcome === 'interested') followUp = 'Send a short follow-up today with starter terms and drop off a sample.';
   else if (outcome === 'no_decision_maker') followUp = 'Go back during the owner/buyer window and ask for them by name.';
-  else if (outcome === 'revisit') followUp = 'Revisit during a quieter mid-afternoon hour (2–4 PM).';
-  else if (outcome === 'not_a_fit') followUp = 'Skip for now — save walking energy for higher-fit shops.';
+  else if (outcome === 'revisit') followUp = 'Revisit during a quieter mid-afternoon hour (2 to 4 PM).';
+  else if (outcome === 'not_a_fit') followUp = 'Skip for now. Save walking energy for higher-fit shops.';
   return { outcome, objections, followUp };
 }
 
@@ -525,15 +525,15 @@ export function buildPulseInsights(campaign) {
     if (scans.length > 0 && lastVisit?.outcome !== 'interested') {
       priority = 95 + Math.min(scans.length * 2, 10);
       why = `Scanned your sheet ${scans.length}x`;
-      nextStep = 'High intent — walk back in with a sample and ask what caught their eye.';
+      nextStep = 'High intent. Walk back in with a sample and ask what caught their eye.';
     } else if (lastVisit?.outcome === 'interested') {
       priority = 90; why = 'Showed warm interest on your visit'; nextStep = lastVisit.followUp;
     } else if (lastVisit?.outcome === 'no_decision_maker') {
       priority = 75; why = 'Owner or buyer wasn’t in'; nextStep = 'Return at a quieter hour and ask for the decision-maker by name.';
     } else if (lastVisit?.outcome === 'revisit') {
-      priority = 70; why = 'Asked you to come back later'; nextStep = 'Try mid-afternoon (2–4 PM) and keep the ask under 15 seconds.';
+      priority = 70; why = 'Asked you to come back later'; nextStep = 'Try mid-afternoon (2 to 4 PM) and keep the ask under 15 seconds.';
     } else if (lastVisit?.outcome === 'took_sheet' && scans.length === 0) {
-      priority = 45; why = 'Took your leave-behind'; nextStep = 'Give it 3–4 days, then drop by once to answer any quick question.';
+      priority = 45; why = 'Took your leave-behind'; nextStep = 'Give it 3 to 4 days, then drop by once to answer any quick question.';
     }
     if (priority > 0) revisitList.push({ shopId: shop.id, name: shop.name, typeLabel: shop.typeLabel, priority, why, nextStep });
   }
@@ -543,22 +543,22 @@ export function buildPulseInsights(campaign) {
   const visitedCount = new Set(allVisits.map((x) => x.shop.id)).size;
   const sortedObjections = [...objectionCounts.values()].sort((a, b) => b.count - a.count);
   if (visitedCount === 0) {
-    pitchChanges.push({ title: 'Log your first walk-in', detail: 'After each shop, tap Log and record a 10-second voice note. Patterns on what to tweak show up right after your first 2–3 stops.' });
+    pitchChanges.push({ title: 'Log your first walk-in', detail: 'After each shop, tap Log and record a 10-second voice note. Patterns on what to tweak show up right after your first 2 to 3 stops.' });
   } else {
     if (objectionCounts.get('owner_missing')?.count >= 1) pitchChanges.push({ title: `Ask for buyer hours first (${objectionCounts.get('owner_missing').count}x hit)`, detail: 'Before pitching staff, ask: "When is the buyer usually here?" Write their name and return day straight onto your leave-behind corner.' });
     if (objectionCounts.get('price_margin')?.count >= 1) pitchChanges.push({ title: `Lead with the low-risk trial (${objectionCounts.get('price_margin').count}x hit)`, detail: 'Price pushback means the risk feels too high upfront. Open with a small consignment or first-order guarantee so saying yes costs them nothing.' });
     if (objectionCounts.get('already_stocked')?.count >= 1) pitchChanges.push({ title: `Sharpen your one-line contrast (${objectionCounts.get('already_stocked').count}x hit)`, detail: 'When shops already carry a similar item, add the single difference (local, smaller pack, cleaner ingredients, or faster margin) in sentence one.' });
-    if (objectionCounts.get('timing_busy')?.count >= 1) pitchChanges.push({ title: `Shift your walk to 2–4 PM (${objectionCounts.get('timing_busy').count}x hit)`, detail: 'Keep the counter opener under 10 seconds and hand over the sheet without asking for a decision on the spot.' });
-    if (objectionCounts.get('wants_sample')?.count >= 1) pitchChanges.push({ title: 'Carry 2–3 pocket samples', detail: 'People are asking to try it in person. Bringing a physical sample turns a polite "come back" into an instant conversation.' });
+    if (objectionCounts.get('timing_busy')?.count >= 1) pitchChanges.push({ title: `Shift your walk to 2 to 4 PM (${objectionCounts.get('timing_busy').count}x hit)`, detail: 'Keep the counter opener under 10 seconds and hand over the sheet without asking for a decision on the spot.' });
+    if (objectionCounts.get('wants_sample')?.count >= 1) pitchChanges.push({ title: 'Carry 2 to 3 pocket samples', detail: 'People are asking to try it in person. Bringing a physical sample turns a polite "come back" into an instant conversation.' });
     if (!pitchChanges.length) pitchChanges.push({ title: 'Keep the opener short and repeat', detail: 'No repeating objections yet. Keep logging voice notes on your next few stops to spot patterns.' });
   }
 
   let suggestedOpener = null;
   const topObj = sortedObjections[0]?.key;
-  if (topObj === 'price_margin') suggestedOpener = `Hi — I started ${campaign.brief.name} locally. Instead of a big order, we let shops test a tiny starter pack risk-free. Mind if I leave the one-pager with the numbers for the buyer?`;
-  else if (topObj === 'owner_missing') suggestedOpener = `Hi — quick question, what's the best day to catch the buyer for a 20-second hello? I'll leave this one-pager for them with my name and QR link.`;
-  else if (topObj === 'already_stocked') suggestedOpener = `Hi — I know you already stock a great option, I'm local with ${campaign.brief.name} for shoppers looking for something different. Mind if I leave this quick sheet for comparison?`;
-  else if (topObj === 'timing_busy') suggestedOpener = `Hi — looks busy, I won't keep you! I'm local with ${campaign.brief.name}. Can I leave this one-pager for later? Everything's on the QR code.`;
+  if (topObj === 'price_margin') suggestedOpener = `Hi, I started ${campaign.brief.name} locally. Instead of a big order, we let shops test a tiny starter pack risk-free. Mind if I leave the one-pager with the numbers for the buyer?`;
+  else if (topObj === 'owner_missing') suggestedOpener = `Hi, quick question: what's the best day to catch the buyer for a 20-second hello? I'll leave this one-pager for them with my name and QR link.`;
+  else if (topObj === 'already_stocked') suggestedOpener = `Hi, I know you already stock a good option. I'm local with ${campaign.brief.name} for shoppers looking for something different. Mind if I leave this sheet for comparison?`;
+  else if (topObj === 'timing_busy') suggestedOpener = `Hi, looks busy, I won't keep you. I'm local with ${campaign.brief.name}. Can I leave this one-pager for later? Everything's on the QR code.`;
 
   return {
     stats: { routeStops: selected.length, visitedCount, scannedCount: scannedShops.length },
@@ -572,16 +572,16 @@ export function buildPulseInsights(campaign) {
 // Self-contained compact QR payload (works with zero backend on GitHub Pages!)
 export function encodeSheetPayload(campaign, shop) {
   const b = campaign.brief;
-  const payload = {
-    b: b.name.slice(0, 40),
-    s: b.summary.slice(0, 90),
-    u: b.url || '',
-    o: b.offerHint.slice(0, 65),
-    c: b.contact || '',
-    n: shop.name.slice(0, 40),
-    t: shop.fitType === 'stock' ? 's' : 'r'
-  };
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const arr = [
+    b.name.slice(0, 36),
+    b.summary.slice(0, 76),
+    (b.url || '').slice(0, 80),
+    b.offerHint.slice(0, 56),
+    (b.contact || '').slice(0, 48),
+    shop.name.slice(0, 36),
+    shop.fitType === 'stock' ? 1 : 0
+  ];
+  const bytes = new TextEncoder().encode(JSON.stringify(arr));
   let bin = '';
   for (const byte of bytes) bin += String.fromCharCode(byte);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -593,6 +593,12 @@ export function decodeSheetPayload(b64) {
     const bin = atob(pad + '='.repeat((4 - (pad.length % 4)) % 4));
     const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
     const d = JSON.parse(new TextDecoder().decode(bytes));
+    if (Array.isArray(d)) {
+      return {
+        b: d[0] || '', s: d[1] || '', u: d[2] || '', o: d[3] || '',
+        c: d[4] || '', n: d[5] || '', t: d[6] === 1 ? 'stock' : 'refer'
+      };
+    }
     return { ...d, t: d.t === 's' || d.t === 'stock' ? 'stock' : 'refer' };
   } catch {
     return null;
@@ -608,7 +614,7 @@ export function makeQrSvgDataUrl(text) {
   const qr = window.qrcode(0, 'L');
   qr.addData(text);
   qr.make();
-  const svg = qr.createSvgTag({ cellSize: 4, margin: 2 });
+  const svg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
@@ -639,7 +645,12 @@ export function loadCampaigns() {
 }
 
 export function saveCampaigns(list) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Storage full' };
+  }
 }
 
 function openAudioDb() {

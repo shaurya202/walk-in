@@ -366,8 +366,8 @@ export function classifyAndScorePoi(poi, brief, origin) {
 
   const extra = extraBits.length ? ` (${extraBits.join(', ')})` : '';
   const reason = fitType === 'stock'
-    ? `Independent ${typeLabel}${extra} — strong shelf fit for ${shortProduct}, serving shoppers who already buy ${brief.categoryLabel.toLowerCase()}.`
-    : `Neighborhood ${typeLabel}${extra} — great referral partner since ${brief.targetCustomer.toLowerCase()} already trust their counter.`;
+    ? `Independent ${typeLabel}${extra}: shelf fit for ${shortProduct}, serving shoppers who already buy ${brief.categoryLabel.toLowerCase()}.`
+    : `Neighborhood ${typeLabel}${extra}: referral fit since ${brief.targetCustomer.toLowerCase()} already trust their counter.`;
 
   const addressParts = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean);
   const address = addressParts.length
@@ -483,9 +483,9 @@ export function buildOpener(shop, brief) {
   const who = brief.founderName ? `I'm ${brief.founderName} from ${brand}` : `I run ${brand} nearby`;
 
   if (shop.fitType === 'stock') {
-    return `Hi — ${who}. We make ${concisePitch}, and ${shop.name}'s regulars look like a great fit. Mind if I leave this one-pager for the buyer? There's a QR code for a small starter pack.`;
+    return `Hi, ${who}. We make ${concisePitch}, and ${shop.name}'s regulars look like a good fit. Mind if I leave this one-pager for the buyer? There's a QR code for a small starter pack.`;
   }
-  return `Hi — ${who}. We built ${concisePitch} for folks like ${shop.name}'s regulars. Could I leave this quick one-pager for the owner? The QR code opens details and a referral perk.`;
+  return `Hi, ${who}. We built ${concisePitch} for shoppers like ${shop.name}'s regulars. Could I leave this one-pager for the owner? The QR code opens details and a referral perk.`;
 }
 
 export function countWords(text) {
@@ -522,8 +522,8 @@ export function analyzeVisitNote(transcript, explicitOutcome) {
   let followUp = 'Wait 3 days for a QR scan, then stop by once to check in.';
   if (outcome === 'interested') followUp = 'Send a short follow-up today with starter terms and drop off a sample.';
   else if (outcome === 'no_decision_maker') followUp = 'Go back during the owner/buyer window and ask for them by name.';
-  else if (outcome === 'revisit') followUp = 'Revisit during a quieter mid-afternoon hour (2–4 PM).';
-  else if (outcome === 'not_a_fit') followUp = 'Skip for now — save walking energy for higher-fit shops.';
+  else if (outcome === 'revisit') followUp = 'Revisit during a quieter mid-afternoon hour (2 to 4 PM).';
+  else if (outcome === 'not_a_fit') followUp = 'Skip for now. Save walking energy for higher-fit shops.';
 
   return {
     outcome,
@@ -585,7 +585,7 @@ export function buildPulseInsights(campaign) {
     if (scans.length > 0 && lastVisit?.outcome !== 'interested') {
       priority = 95 + Math.min(scans.length * 2, 10);
       why = `Scanned your sheet ${scans.length}x${shop.clicks?.length ? ' and clicked your site' : ''}`;
-      nextStep = 'High intent — walk back in with a sample and ask what caught their eye.';
+      nextStep = 'High intent. Walk back in with a sample and ask what caught their eye.';
     } else if (lastVisit?.outcome === 'interested') {
       priority = 90;
       why = 'Showed warm interest on your visit';
@@ -597,11 +597,11 @@ export function buildPulseInsights(campaign) {
     } else if (lastVisit?.outcome === 'revisit') {
       priority = 70;
       why = 'Asked you to come back later';
-      nextStep = 'Try mid-afternoon (2–4 PM) and keep the ask under 15 seconds.';
+      nextStep = 'Try mid-afternoon (2 to 4 PM) and keep the ask under 15 seconds.';
     } else if (lastVisit?.outcome === 'took_sheet' && scans.length === 0) {
       priority = 45;
       why = 'Took your leave-behind, no scan yet';
-      nextStep = 'Give it 3–4 days, then drop by once to answer any quick question.';
+      nextStep = 'Give it 3 to 4 days, then drop by once to answer any quick question.';
     }
 
     if (priority > 0) {
@@ -628,7 +628,7 @@ export function buildPulseInsights(campaign) {
   if (visitedShopCount === 0) {
     pitchChanges.push({
       title: 'Log your first walk-in',
-      detail: 'After each shop, tap Log and record a 10-second voice note. Patterns on what to tweak show up right after your first 2–3 stops.'
+      detail: 'After each shop, tap Log and record a 10-second voice note. Patterns on what to tweak show up right after your first 2 to 3 stops.'
     });
   } else {
     if (objectionCounts.get('owner_missing')?.count >= 1) {
@@ -655,13 +655,13 @@ export function buildPulseInsights(campaign) {
     if (objectionCounts.get('timing_busy')?.count >= 1) {
       const n = objectionCounts.get('timing_busy').count;
       pitchChanges.push({
-        title: `Shift your walk to 2–4 PM (${n}x hit)`,
+        title: `Shift your walk to 2 to 4 PM (${n}x hit)`,
         detail: 'Shops turned you away during a rush. Keep the counter opener under 10 seconds and hand over the sheet without asking for a decision on the spot.'
       });
     }
     if (objectionCounts.get('wants_sample')?.count >= 1) {
       pitchChanges.push({
-        title: 'Carry 2–3 pocket samples',
+        title: 'Carry 2 to 3 pocket samples',
         detail: 'People are asking to try it in person. Bringing a physical sample turns a polite "come back" into an instant conversation.'
       });
     }
@@ -683,13 +683,13 @@ export function buildPulseInsights(campaign) {
   let suggestedOpener = null;
   const topObj = sortedObjections[0]?.key;
   if (topObj === 'price_margin') {
-    suggestedOpener = `Hi — I started ${campaign.brief.name} locally. Instead of a big order, we let shops test a tiny starter pack risk-free. Mind if I leave the one-pager with the numbers for the buyer?`;
+    suggestedOpener = `Hi, I started ${campaign.brief.name} locally. Instead of a big order, we let shops test a tiny starter pack risk-free. Mind if I leave the one-pager with the numbers for the buyer?`;
   } else if (topObj === 'owner_missing') {
-    suggestedOpener = `Hi — quick question, what's the best day to catch the buyer for a 20-second hello? I'll leave this one-pager for them with my name and QR link.`;
+    suggestedOpener = `Hi, quick question: what's the best day to catch the buyer for a 20-second hello? I'll leave this one-pager for them with my name and QR link.`;
   } else if (topObj === 'already_stocked') {
-    suggestedOpener = `Hi — I know you already stock a great option, I'm local with ${campaign.brief.name} for shoppers looking for something different. Mind if I leave this quick sheet for comparison?`;
+    suggestedOpener = `Hi, I know you already stock a good option. I'm local with ${campaign.brief.name} for shoppers looking for something different. Mind if I leave this sheet for comparison?`;
   } else if (topObj === 'timing_busy') {
-    suggestedOpener = `Hi — looks busy, I won't keep you! I'm local with ${campaign.brief.name}. Can I leave this one-pager for later? Everything's on the QR code.`;
+    suggestedOpener = `Hi, looks busy, I won't keep you. I'm local with ${campaign.brief.name}. Can I leave this one-pager for later? Everything's on the QR code.`;
   }
 
   return {

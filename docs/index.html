@@ -3,61 +3,95 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>walk-in — Get your first in-person customers</title>
+  <meta name="theme-color" content="#F6F7F8" />
+  <title>walk-in: Get your first in-person customers</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <meta name="description" content="Paste your website. Walk-in finds real nearby shops to stock or refer you, plans a walking route, builds one-page QR leave-behinds with 15-second openers, and turns voice notes into pitch tweaks." />
+  <meta property="og:title" content="walk-in: Get your first in-person customers" />
+  <meta property="og:description" content="Zero-backend sidewalk field tool: real nearby shops, walking routes, printable QR leave-behinds, voice notes, and pitch debriefs." />
+  <meta property="og:image" content="https://shaurya202.github.io/walk-in/assets/route-desktop.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#" class="wordmark">walk-in</a>
+      <a href="#" class="wordmark">
+        <span class="wordmark-dot" aria-hidden="true"></span>
+        <span>walk-in</span>
+      </a>
       <nav class="header-nav" aria-label="Page navigation">
-        <a href="#walkthrough">How it works</a>
-        <a href="app/" class="btn btn-primary btn-sm">Open app</a>
+        <a href="#walkthrough">Screens</a>
+        <a href="#sheet">Leave-behind</a>
+        <a href="#run">Self-host</a>
+        <a href="app/" class="btn btn-signal btn-sm">Open app</a>
       </nav>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <h1>Your first customers are down the block.</h1>
-          <p class="hero-lead">
-            Paste your website. Walk-in reads what you sell, finds real nearby shops to stock or refer you, maps a pedestrian route, builds one-page QR leave-behinds with 15-second openers, and tells you who scanned and what to fix in your pitch.
-          </p>
-          <div class="hero-actions">
-            <a href="app/" class="btn btn-primary">Open walk-in</a>
-            <a href="#walkthrough" class="btn btn-secondary">See the 4 screens</a>
+      <div class="container">
+        <div class="hero-top">
+          <h1 class="hero-title">Your first customers are down the block.</h1>
+          <div class="hero-side">
+            <p class="hero-lead">
+              Paste your website. Walk-in pulls real independent shops nearby, orders a walking loop, prints QR leave-behinds with 15-second openers, and turns voice notes into pitch tweaks.
+            </p>
+            <div class="hero-actions">
+              <a href="app/" class="btn btn-signal">Open walk-in</a>
+              <a href="https://github.com/shaurya202/walk-in" class="text-link">Source on GitHub</a>
+            </div>
+            <p class="hero-meta">Browser-only. No backend, no account, no LLM key.</p>
           </div>
-          <p class="hero-note">Runs right in your browser. No backend, no account, no LLM key.</p>
         </div>
 
-        <div class="hero-device">
-          <div class="phone-frame">
-            <img src="assets/route.png" alt="walk-in route screen showing a real walking path across 7 SoHo shops with an expanded 15-second opener" />
+        <dl class="route-measure" aria-label="Sample SoHo walking route measurements">
+          <div class="measure-item">
+            <dt>Sample loop</dt>
+            <dd>7 <span>stops</span></dd>
           </div>
-        </div>
+          <div class="measure-item">
+            <dt>Walking distance</dt>
+            <dd>2.3 <span>mi</span></dd>
+          </div>
+          <div class="measure-item">
+            <dt>Estimated time</dt>
+            <dd>47 <span>min</span></dd>
+          </div>
+          <div class="measure-item measure-note">
+            <dt>Data source</dt>
+            <dd class="measure-text">OpenStreetMap Overpass &amp; FOSSGIS foot router, run client-side.</dd>
+          </div>
+        </dl>
+
+        <figure class="plate-figure">
+          <div class="plate-frame">
+            <img src="assets/route-desktop.png" width="1280" height="800" alt="walk-in desktop split-screen route console showing a live SoHo walking loop next to the stop ledger and filters" />
+          </div>
+          <figcaption class="plate-caption">
+            <span>Figure 1. Desktop route console (SoHo, 7 independent shops)</span>
+            <span>Real map &amp; walking order</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="facts">
+    <section class="facts-band" aria-label="How walk-in runs">
       <div class="container facts-grid">
-        <div class="fact">
+        <div class="fact-item">
           <h2>Zero LLM required</h2>
-          <p>Deterministic HTML and JSON-LD extraction, keyword category matching, regex voice-note triage, and rule-based pitch suggestions run completely locally.</p>
+          <p>HTML/JSON-LD extraction, keyword category matching, regex voice-note triage, and rule-based pitch suggestions all run locally in JavaScript.</p>
         </div>
-        <div class="fact">
+        <div class="fact-item">
           <h2>Real neighborhood maps</h2>
-          <p>Uses OpenStreetMap Overpass for live independent shops (skipping big chains), Nominatim geocoding, and FOSSGIS pedestrian walking routes.</p>
+          <p>Pulls live independent shops from OpenStreetMap Overpass while skipping big chains, with Nominatim geocoding and pedestrian foot routes.</p>
         </div>
-        <div class="fact">
+        <div class="fact-item">
           <h2>Tracked paper sheets</h2>
-          <p>Every shop gets its own Letter-sized leave-behind and unique <code>/s/:token</code> QR code that logs real scans and website clicks with UTM tags.</p>
+          <p>Every stop gets a Letter leave-behind and unique <code>/s/:token</code> or static hash QR code with UTM links for your site analytics.</p>
         </div>
       </div>
     </section>
@@ -65,61 +99,108 @@
     <section id="walkthrough" class="walkthrough">
       <div class="container">
         <div class="section-head">
-          <h2>From website URL to second visit</h2>
-          <p>Built for one thumb on a sidewalk, with paper sheets in the other hand.</p>
+          <h2>From URL to second visit</h2>
+          <p>Four screens built for one thumb on a bright sidewalk, with printed sheets in the other hand.</p>
         </div>
 
-        <div class="walkthrough-grid">
-          <div class="step-list" role="tablist" aria-label="App screens">
-            <button type="button" class="step-tab is-active" role="tab" aria-selected="true" data-screen="route">
-              <span class="step-title">Find nearby shops & route</span>
-              <span class="step-desc">Pulls real independent shops near you, tags each as Stock or Refer with a reason why, orders stops with 2-opt routing, and links straight to Google Maps walking directions.</span>
-            </button>
-            <button type="button" class="step-tab" role="tab" aria-selected="false" data-screen="sheets">
-              <span class="step-title">Print one-page QR leave-behinds</span>
-              <span class="step-desc">Generates a crisp editorial handout tailored to each shop with your first-step offer, founder contact, and a unique QR code that records every scan.</span>
-            </button>
-            <button type="button" class="step-tab" role="tab" aria-selected="false" data-screen="log">
-              <span class="step-title">Log visits by voice note</span>
-              <span class="step-desc">Tap once after stepping out of a shop to record audio and live browser speech-to-text, with quick outcome chips and inline replay.</span>
-            </button>
-            <button type="button" class="step-tab" role="tab" aria-selected="false" data-screen="pulse">
-              <span class="step-title">See scans, revisits & pitch tweaks</span>
-              <span class="step-desc">Ranks high-intent shops to revisit, shows who scanned and clicked your site, flags repeated objections, and drafts a tighter 15-second opener you can apply in one tap.</span>
-            </button>
-          </div>
+        <div class="route-rail" role="tablist" aria-label="App screens">
+          <button type="button" class="rail-stop is-active" role="tab" aria-selected="true" data-screen="route">
+            <span class="rail-node" aria-hidden="true">01</span>
+            <span class="rail-label">Route</span>
+          </button>
+          <button type="button" class="rail-stop" role="tab" aria-selected="false" data-screen="sheets">
+            <span class="rail-node" aria-hidden="true">02</span>
+            <span class="rail-label">Sheets</span>
+          </button>
+          <button type="button" class="rail-stop" role="tab" aria-selected="false" data-screen="log">
+            <span class="rail-node" aria-hidden="true">03</span>
+            <span class="rail-label">Log</span>
+          </button>
+          <button type="button" class="rail-stop" role="tab" aria-selected="false" data-screen="pulse">
+            <span class="rail-node" aria-hidden="true">04</span>
+            <span class="rail-label">Pulse</span>
+          </button>
+        </div>
 
-          <div class="walkthrough-device">
-            <div class="phone-frame phone-frame-lg">
-              <img id="screen-img" src="assets/route.png" alt="walk-in route screen" />
+        <div class="stage-grid">
+          <figure class="stage-figure">
+            <div class="stage-frame">
+              <img id="screen-img" src="assets/route.png" loading="lazy" alt="walk-in route screen showing a real walking path across 7 SoHo shops with numbered pins" />
             </div>
-            <p id="screen-caption" class="screen-caption">Route tab with live SoHo pedestrian path, numbered pins, and inline 15-second opener.</p>
+          </figure>
+
+          <div class="stage-copy">
+            <span id="stage-kicker" class="stage-kicker">Stop 01 / Route</span>
+            <h3 id="stage-title" class="stage-title">Find nearby shops &amp; walk the loop</h3>
+            <p id="stage-desc" class="stage-desc">Pulls real independent shops near you, tags each as Stock or Refer with a reason why, orders stops with 2-opt routing, and links straight to Google Maps walking directions.</p>
+            <div class="stage-actions">
+              <a href="app/" class="btn btn-primary btn-sm">Try it live</a>
+              <span id="stage-meta" class="stage-meta">Mobile view</span>
+            </div>
+
+            <div class="stage-index" aria-label="Quick screen switch">
+              <button type="button" class="index-btn is-active" data-screen="route">
+                <span>01</span> Route
+              </button>
+              <button type="button" class="index-btn" data-screen="sheets">
+                <span>02</span> Sheets
+              </button>
+              <button type="button" class="index-btn" data-screen="log">
+                <span>03</span> Log
+              </button>
+              <button type="button" class="index-btn" data-screen="pulse">
+                <span>04</span> Pulse
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="run" class="run-section">
-      <div class="container run-grid">
-        <div>
-          <h2>No backend required</h2>
+    <section id="sheet" class="sheet-section">
+      <div class="container sheet-grid">
+        <article class="specimen-sheet" aria-label="Example printed leave-behind sheet">
+          <header class="specimen-top">
+            <span>Stockist leave-behind</span>
+            <span>Letter / Example</span>
+          </header>
+          <h3 class="specimen-brand">Morning Drift</h3>
+          <p class="specimen-for">Prepared for Sunrise Mart</p>
+          <p class="specimen-line">Small-batch nitro oat cold brew canned for grab-and-go counters.</p>
+          <div class="specimen-block">
+            <div class="specimen-block-lbl">Easy first step</div>
+            <p>First 12-pack on consignment. Pay only for cans that sell.</p>
+          </div>
+          <div class="specimen-qr-band">
+            <div class="specimen-qr">
+              <img src="assets/app-qr.svg" alt="QR code opening the live walk-in browser app" />
+            </div>
+            <div class="specimen-qr-copy">
+              <strong>Scan to launch</strong>
+              <p>Live QR pointing directly to <code>walk-in/app/</code> on your phone.</p>
+            </div>
+          </div>
+        </article>
+
+        <div id="run" class="run-copy">
+          <h2>Runs with zero backend</h2>
           <p class="run-lead">
-            The entire app runs straight from GitHub Pages in your browser at <a href="app/"><code>/walk-in/app/</code></a>: website reading, OpenStreetMap shops, pedestrian routes, SVG QR codes, voice-note audio (IndexedDB), and pitch debriefs all run client-side.
+            The full app runs directly from GitHub Pages at <a href="app/"><code>/walk-in/app/</code></a>. Website reading, OpenStreetMap shops, pedestrian routes, SVG QR codes, voice-note audio in IndexedDB, and pitch debriefs all execute client-side.
           </p>
           <p class="run-note">
-            Each QR code opens a hosted shop-specific page via URL hash with UTM tags for your own site analytics. If you ever want server-side cross-device scan logging, the optional 4-package Node server is included in the repo.
+            Each printed QR opens a hosted shop-specific sheet via URL hash with UTM tags for your own site analytics. If you want cross-device scan logging on your Wi-Fi or server, run the optional 4-package Node server below.
           </p>
-        </div>
 
-        <div class="code-card">
-          <div class="code-head">
-            <span>Optional local server (Node 18+)</span>
-            <button id="copy-cmd-btn" type="button" class="btn btn-secondary btn-sm">Copy</button>
-          </div>
-          <pre><code id="start-code">git clone https://github.com/shaurya202/walk-in.git
+          <div class="install-block">
+            <div class="install-head">
+              <span>Optional local server (Node 18+)</span>
+              <button id="copy-cmd-btn" type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code id="start-code">git clone https://github.com/shaurya202/walk-in.git
 cd walk-in
 npm install
 npm start</code></pre>
+          </div>
         </div>
       </div>
     </section>
@@ -127,50 +208,77 @@ npm start</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span><strong>walk-in</strong> — field tool for founders getting their first in-person customers</span>
-      <a href="https://github.com/shaurya202/walk-in">Source on GitHub</a>
+      <div class="footer-brand">
+        <strong>walk-in</strong>
+        <span>Field tool for getting your first in-person customers</span>
+      </div>
+      <div class="footer-links">
+        <a href="app/">Open app</a>
+        <a href="https://github.com/shaurya202/walk-in">GitHub</a>
+      </div>
     </div>
   </footer>
 
   <script>
     const SCREENS = {
       route: {
+        kicker: 'Stop 01 / Route',
+        meta: 'Mobile view · Route',
+        title: 'Find nearby shops & walk the loop',
+        desc: 'Pulls real independent shops near you, tags each as Stock or Refer with a reason why, orders stops with 2-opt routing, and links straight to Google Maps walking directions.',
         src: 'assets/route.png',
-        alt: 'walk-in route screen showing a real walking path across 7 SoHo shops with an expanded 15-second opener',
-        caption: 'Route tab with live SoHo pedestrian path, numbered pins, and inline 15-second opener.'
+        alt: 'walk-in route screen showing a real walking path across 7 SoHo shops with numbered pins'
       },
       sheets: {
+        kicker: 'Stop 02 / Sheets',
+        meta: 'Mobile view · Sheets',
+        title: 'Print one-page QR leave-behinds',
+        desc: 'Generates a high-contrast Letter handout tailored to each shop with your first-step offer, founder contact, and an enlarged QR code ready for dim shop counters.',
         src: 'assets/sheets.png',
-        alt: 'walk-in leave-behind sheet preview for Sunrise Mart with Newsreader heading and unique QR code',
-        caption: 'Sheets tab showing a print-ready one-page leave-behind with its own tracked QR code.'
+        alt: 'walk-in leave-behind sheet preview with enlarged high-contrast QR code'
       },
       log: {
+        kicker: 'Stop 03 / Log',
+        meta: 'Mobile view · Log',
+        title: 'Log visits by voice note',
+        desc: 'Tap the full-width yellow mic band right after stepping outside to record audio and live speech-to-text, pick a thumb-sized outcome key, and replay notes inline.',
         src: 'assets/log.png',
-        alt: 'walk-in voice note logger with record button, transcript box, and outcome chips',
-        caption: 'Log tab for recording a 10-second voice note, live transcript, and visit outcome.'
+        alt: 'walk-in voice note logger with live clock, yellow mic button, and outcome keys'
       },
       pulse: {
+        kicker: 'Stop 04 / Pulse',
+        meta: 'Mobile view · Pulse',
+        title: 'See scans, revisits & pitch tweaks',
+        desc: 'Leads with the ranked revisit queue, marks scanned shops in vermilion, flags repeated objections from your voice notes, and drafts a tighter 15-second opener.',
         src: 'assets/pulse.png',
-        alt: 'walk-in Pulse debrief showing which shops scanned, who to revisit, and pitch guidance',
-        caption: 'Pulse tab showing scan activity, ranked revisit queue, and what to change in the pitch.'
+        alt: 'walk-in Pulse debrief scoreband, revisit queue, and pitch tweaks'
       }
     };
 
     const imgEl = document.getElementById('screen-img');
-    const capEl = document.getElementById('screen-caption');
-    document.querySelectorAll('.step-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const item = SCREENS[btn.dataset.screen];
-        if (!item) return;
-        document.querySelectorAll('.step-tab').forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('is-active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        imgEl.src = item.src;
-        imgEl.alt = item.alt;
-        capEl.textContent = item.caption;
+    const kickerEl = document.getElementById('stage-kicker');
+    const titleEl = document.getElementById('stage-title');
+    const descEl = document.getElementById('stage-desc');
+    const metaEl = document.getElementById('stage-meta');
+
+    function activate(key) {
+      const item = SCREENS[key];
+      if (!item) return;
+      document.querySelectorAll('[data-screen]').forEach((el) => {
+        const active = el.dataset.screen === key;
+        el.classList.toggle('is-active', active);
+        if (el.getAttribute('role') === 'tab') el.setAttribute('aria-selected', String(active));
       });
+      imgEl.src = item.src;
+      imgEl.alt = item.alt;
+      kickerEl.textContent = item.kicker;
+      titleEl.textContent = item.title;
+      descEl.textContent = item.desc;
+      metaEl.textContent = item.meta;
+    }
+
+    document.querySelectorAll('[data-screen]').forEach((btn) => {
+      btn.addEventListener('click', () => activate(btn.dataset.screen));
     });
 
     document.getElementById('copy-cmd-btn').addEventListener('click', async (e) => {
